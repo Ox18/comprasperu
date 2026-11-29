@@ -1,0 +1,43 @@
+flowchart LR
+  subgraph JOBS["Cloudflare Workers (cron)"]
+    ING["jb-compras-ingress<br/>cada X min<br/>tienda + filtro + página"]
+    EGR["jb-compras-egress<br/>guarda histórico<br/>notifica Telegram"]
+    WAT["jb-compras-watch<br/>varias veces al día<br/>productos sin precio de hoy"]
+    RES["jb-compras-resumen<br/>9 · 13 · 18 · 22 h<br/>texto + imagen"]
+  end
+
+  OFF["API Offers (adaptador)<br/>GET /ofertas?tienda&filtro&limite&page<br/>GET /producto?tienda&id"]
+
+  subgraph RENDER["Render"]
+    API["API<br/>tiendas sin anti-robot"]
+  end
+  subgraph MAC["MacBook"]
+    APIMAC["API MAC<br/>tiendas con anti-robot"]
+  end
+  PROXY["Cloudflare Tunnel<br/>+ clave"]
+
+  ING --> OFF
+  WAT --> OFF
+  OFF -->|"tottus, metro, plazavea, oechsle…"| API
+  OFF -->|"ripley, falabella"| PROXY --> APIMAC
+
+  API --> T1[Tottus] & T2[Metro] & T3[Plaza Vea] & T4[Otras]
+  APIMAC --> R1[Ripley] & R2[Falabella]
+
+  subgraph DB["Supabase (PostgreSQL)"]
+    P[(products / offers<br/>external_id + url)]
+    H[(price_points<br/>solo si cambia)]
+    N[(notification_log<br/>+ telegram message_id)]
+  end
+
+  ING -->|capture_offers| P
+  WAT -->|capture_offers| P
+  P --> H
+  EGR -->|lee nuevos / bajas| P
+  EGR --> N
+  EGR -->|sendPhoto| TG[[Telegram]]
+  EGR -.->|editMessage si cambia| TG
+  RES -->|lee mejores del día| P
+  RES -->|collage| TG
+
+  OLD["avisos-enviados.jsonl<br/>22,267 avisos<br/>+ D1 (por revisar)"] -.->|carga única| P

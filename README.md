@@ -6,6 +6,10 @@ La estrategia es **no recorrer tiendas completas**: se leen solo los listados fi
 ofrece (mayor descuento, menor precio, más nuevos, recomendados…) y, varias veces al día, se vuelve a consultar
 cada producto ya capturado que todavía no tiene precio de hoy.
 
+## Estructura
+
+![Estructura de Compras Perú](docs/arquitectura.png)
+
 Diagrama y decisiones: [docs/arquitectura.md](docs/arquitectura.md). Cómo arrancar: [docs/arranque.md](docs/arranque.md).
 
 ## Carpetas
