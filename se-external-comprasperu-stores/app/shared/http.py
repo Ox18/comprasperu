@@ -1,4 +1,5 @@
 import asyncio
+import re
 
 import httpx
 
@@ -17,8 +18,16 @@ def client_for(base_url: str, timeout: float = 20.0) -> httpx.AsyncClient:
 def to_float(value) -> float | None:
     if value is None or value == "":
         return None
+    if isinstance(value, (int, float)):
+        f = float(value)
+        return f if f == f and f not in (float("inf"), float("-inf")) else None
+    text = str(value).strip().replace("\xa0", " ")
+    # Rango por variantes («4,899 4,949» o «S/ 4,899 - S/ 4,949»): se toma el primero, que es el más bajo.
+    numbers = re.findall(r"\d[\d.,]*", text)
+    if len(numbers) > 1:
+        text = numbers[0]
     try:
-        f = float(str(value).replace("S/", "").replace(",", "").strip())
+        f = float(text.replace("S/", "").replace(",", "").strip())
     except ValueError:
         return None
     return f if f == f and f not in (float("inf"), float("-inf")) else None

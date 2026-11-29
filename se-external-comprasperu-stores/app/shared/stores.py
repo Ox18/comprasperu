@@ -13,6 +13,7 @@ class StoreConfig:
     default_category: str = "otros"
     site_prefix: str = ""  # Falabella y Tottus: «/falabella-pe», «/tottus-pe»
     needs_category: bool = False  # sus listados van siempre por categoría (o búsqueda)
+    brand: str = ""               # tiendas de una sola marca
 
 
 STORES: dict[str, StoreConfig] = {s.slug: s for s in [
@@ -32,4 +33,17 @@ STORES: dict[str, StoreConfig] = {s.slug: s for s in [
     StoreConfig("tottus", "Tottus", "falabella", "https://www.tottus.com.pe", "alimentos", "/tottus-pe", True),
     # Ripley bloquea servidores: va en la Mac. Solo entrega la página 1 de cada categoría (48 productos).
     StoreConfig("ripley", "Ripley", "ripley", "https://simple.ripley.com.pe", "otros", "", True),
+    # Shopify: catálogo completo en /products.json (250 por página).
+    StoreConfig("vans", "Vans", "shopify", "https://vans.com.pe", "calzado", brand="Vans"),
+    StoreConfig("columbia", "Columbia", "shopify", "https://columbia.pe", "moda", brand="Columbia"),
+    StoreConfig("hushpuppies", "Hush Puppies", "shopify", "https://hushpuppies.pe", "calzado"),
+    StoreConfig("viale", "Viale", "shopify", "https://viale.pe", "calzado"),
+    StoreConfig("dunkelvolk", "Dunkelvolk", "shopify", "https://dunkelvolk.com", "moda", brand="Dunkelvolk"),
+    StoreConfig("oakley", "Oakley", "shopify", "https://oakley.pe", "moda", brand="Oakley"),
+    # HTML renderizado en el servidor (selectores en providers/implements/html_provider.py).
+    StoreConfig("platanitos", "Platanitos", "html", "https://platanitos.com", "calzado"),
+    StoreConfig("nike", "Nike", "html", "https://www.nike.com.pe", "calzado", brand="Nike"),
+    StoreConfig("coliseum", "Coliseum", "html", "https://www.coliseum.com.pe", "calzado"),
+    StoreConfig("newbalance", "New Balance", "html", "https://newbalance.com.pe", "calzado", brand="New Balance"),
+    StoreConfig("converse", "Converse", "html", "https://www.converse.com.pe", "calzado", brand="Converse"),
 ]}
