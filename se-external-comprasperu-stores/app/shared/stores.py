@@ -58,7 +58,7 @@ STORES: dict[str, StoreConfig] = {s.slug: s for s in [
     StoreConfig("inkafarma", "Inkafarma", "algolia", "https://inkafarma.pe", "salud"),
     StoreConfig("mifarma", "Mifarma", "algolia", "https://www.mifarma.com.pe", "salud"),
     StoreConfig("puma", "Puma", "puma", "https://pe.puma.com", "calzado", brand="Puma"),
-    # Marathon: SAP Commerce; también cubre Adidas (marca M002), cuya web bloquea todo lo que no sea navegador.
+    # Marathon (va en la Mac: a los servidores les pide el desafío de Cloudflare): SAP Commerce; también cubre Adidas (marca M002), cuya web bloquea todo lo que no sea navegador.
     StoreConfig("marathon", "Marathon", "hybris", "https://www.marathon.store", "calzado"),
     StoreConfig("implementos", "Implementos", "implementos", "https://www.implementos.com.pe", "herramientas"),
 ]}
