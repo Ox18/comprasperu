@@ -3,9 +3,10 @@
   "name": "jb-comprasperu-summary",
   "main": "src/index.ts",
   "compatibility_date": "2026-09-23",
+  "workers_dev": false, // solo cron: sin dirección pública
   "compatibility_flags": ["nodejs_compat"],
   // Supabase por Hyperdrive. En local: CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE (no se escribe aquí).
-  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "REEMPLAZAR-AL-ARRANCAR" }],
+  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "78b5ff3a8780490ead7f0cdbf6ee36f6" }],
   "triggers": { "crons": ["0 14,18,23,3 * * *"] }, // 9, 13, 18 y 22 h de Lima (como el resumen de la Mac)
   "vars": { "SEND_MODE": "dry-run", "SUMMARY_TOPIC": "7", "TOP": "10" }
   // Secretos (wrangler secret put): TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID. SEND_MODE=telegram solo al arrancar.

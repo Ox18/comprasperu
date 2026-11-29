@@ -74,6 +74,19 @@ Cada decisión con su fecha. Las del 2026-11-28/29 las tomó Wilmer.
   la marca). Quedan fuera: la web de Adidas (anti-robot de Akamai), que no se evade; Mercado Libre, que necesita una app y su token en developers.mercadolibre.com.pe;
   Real Plaza, que ya no vende online, y Maestro, que redirige a Sodimac.
 
+- **Jobs en la cuenta Cloudflare «parulitotv» (2026-11-29, decisión de Wilmer).** No en wdelgadoalama, para que nada
+  lleve su nombre. Cloudflare agrega a cada llamada que sale de un Worker la cabecera `CF-Worker: parulitotv.workers.dev`;
+  solo llega a nuestra API en Render (la API de tiendas arma peticiones nuevas, sin reenviar cabeceras). Los jobs no
+  tienen dirección pública (`workers_dev: false`). Hyperdrive `comprasperu`. El plan gratis permite 5 crons por cuenta:
+  parulitotv usa 1 y los jobs 4.
+- **watch cada 30 minutos con prioridades (2026-11-29).** 5 listados + 40 productos por vuelta (tope de 50 llamadas del
+  plan gratis). Orden: avisadas en Telegram (7 días), descuento ≥ 30 %, vistas en 7 días, resto. Si una tienda falla, no
+  se insiste con ella en esa vuelta. El historial lo arma `capture_offers` por tramos (la regla de siempre).
+- **Mac apagada (2026-11-29).** Mientras no esté prendida: targets sembrados con `--sin-mac` y las 5 tiendas de la Mac en
+  `WATCH_SKIP_STORES`. Al prenderla: sembrar sin `--sin-mac` y quitarlas de esa variable.
+- **egress en modo prueba no marca ofertas** (solo registra en `t_notification_log` con `mode = dry-run`), así el envío
+  real de después no las da por avisadas.
+
 ### Base de datos (`db-core-comprasperu`)
 - **Schema `sch_core`, tablas con prefijo `t_` (2026-11-29).** `public` queda como respaldo del comparador.
 - **Liquibase y pipeline.** Todo cambio de base es un archivo nuevo en `sql/`. PR → prueba en base vacía;
@@ -131,4 +144,5 @@ Cada decisión con su fecha. Las del 2026-11-28/29 las tomó Wilmer.
 | 7 | Listo para arrancar: siembra de targets, Render, Mac + túnel, despliegue manual, guía | hecho (PR #13) |
 | 8 | API de tiendas y API Offers publicadas en Render; un pipeline por pieza | hecho (PR #14, #15) |
 | 9 | 11 tiendas recuperadas (36 en total, Marathon incluida) y dirección de la Mac desde la base | hecho (PR #18, #19) |
+| 10 | Jobs desplegados en Cloudflare (parulitotv), egress y summary en modo prueba; Mac apagada | hecho (PR #23) |
 | — | **Arranque** (Render, Mac, Cloudflare, Telegram, apagar el bot de la Mac) | espera «arranca»: [arranque.md](arranque.md) |

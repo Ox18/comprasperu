@@ -6,6 +6,10 @@ export interface WatchResult {
   products_checked: number;
   products_updated: number;
   products_gone: number;
+  /** No se pidieron porque su tienda ya falló en esta vuelta. */
+  products_skipped: number;
+  products_by_priority: Record<string, number>;
+  stores_failed: string[];
   crashes: number;
   offers_without_price_today: number;
   purged_logs: number;

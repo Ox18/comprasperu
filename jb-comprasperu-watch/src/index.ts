@@ -1,6 +1,6 @@
 /**
- * jb-comprasperu-watch (7, 11, 15 y 19 h de Lima): vuelve a leer lo que no tiene precio reciente y lo guarda con
- * capture_offers(), para que todo producto tenga su precio del día.
+ * jb-comprasperu-watch (cada 30 minutos): vuelve a leer lo que no tiene precio de hoy y lo guarda con
+ * capture_offers(), que arma el historial por tramos (solo cambia cuando cambia el precio).
  */
 import { CaptureTargetsRepositoryImpl } from "./features/watch/repositories/implements/capture-targets.repository.impl";
 import { JobRunsRepositoryImpl } from "./features/watch/repositories/implements/job-runs.repository.impl";
@@ -34,8 +34,8 @@ async function run(env: Env) {
       offersApi(env),
       (entry) => runs.crash(runId, "watch", entry),
     ).run({
-      targetsPerRun: intVar(env.WATCHER_TARGETS_PER_RUN, 10),
-      productsPerRun: intVar(env.WATCH_PRODUCTS_PER_RUN, 60),
+      targetsPerRun: intVar(env.WATCHER_TARGETS_PER_RUN, 5),
+      productsPerRun: intVar(env.WATCH_PRODUCTS_PER_RUN, 40),
       skipStores: list(env.WATCH_SKIP_STORES),
       urlStores: list(env.WATCH_URL_STORES),
     }));

@@ -9,8 +9,9 @@
   - Inkafarma y Mifarma p1–p10, Puma (sale, hombre, mujer, niños) e Implementos (catálogo completo, sin descuento).
 Se puede correr varias veces: no duplica (índice único tienda + término + filtro + página).
 
-    COMPRAS_DB_URL=... STORES_RENDER_URL=http://127.0.0.1:8031 STORES_MAC_URL=http://127.0.0.1:8032 \\
-      STORES_MAC_KEY=... python sembrar.py [--dry-run] [--sin-categorias]
+    COMPRAS_DB_URL=... STORES_RENDER_URL=http://127.0.0.1:8031 STORES_RENDER_KEY=... STORES_MAC_URL=http://127.0.0.1:8032 \\
+      STORES_MAC_KEY=... python sembrar.py [--dry-run] [--sin-categorias] [--sin-mac]
+Con la Mac apagada: --sin-mac (no siembra Ripley, Falabella, EFE, La Curacao ni Marathon). Al prenderla, correr sin él.
 """
 from __future__ import annotations
 
@@ -56,13 +57,16 @@ def static_targets() -> list[tuple]:
     return rows
 
 
-def category_targets() -> list[tuple]:
+def category_targets(skip_mac: bool = False) -> list[tuple]:
     urls = {"render": os.environ.get("STORES_RENDER_URL", "http://127.0.0.1:8031"),
             "mac": os.environ.get("STORES_MAC_URL", "http://127.0.0.1:8032")}
-    headers = {"x-capture-key": os.environ["STORES_MAC_KEY"]} if os.environ.get("STORES_MAC_KEY") else {}
+    keys = {"render": os.environ.get("STORES_RENDER_KEY"), "mac": os.environ.get("STORES_MAC_KEY")}
     rows = []
     for store, runner in BY_CATEGORY.items():
-        r = httpx.get(f"{urls[runner]}/categorias", params={"tienda": store}, headers=headers, timeout=120)
+        if skip_mac and runner == "mac":
+            continue
+        headers = {"x-capture-key": keys[runner]} if keys[runner] else {}
+        r = httpx.get(f"{urls[runner]}/categorias", params={"tienda": store}, headers=headers, timeout=300)
         r.raise_for_status()
         cats = r.json()["categories"]
         print(f"  {store}: {len(cats)} categorías")
@@ -74,8 +78,11 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--sin-categorias", action="store_true", help="solo VTEX, Shopify y HTML")
+    ap.add_argument("--sin-mac", action="store_true", help="sin las tiendas de la Mac (mientras esté apagada)")
     a = ap.parse_args()
-    rows = static_targets() + ([] if a.sin_categorias else category_targets())
+    rows = static_targets() + ([] if a.sin_categorias else category_targets(skip_mac=a.sin_mac))
+    if a.sin_mac:
+        rows = [r for r in rows if r[4] != "mac"]
     print(f"{len(rows)} targets")
     if a.dry_run:
         return
