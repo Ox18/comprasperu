@@ -4,8 +4,8 @@ Se leen sus listados completos por páginas, con los mismos selectores que el bo
   - Platanitos: todo ordenado por mayor descuento, 48 por página (la tienda no pasa del producto 10,000).
   - Nike: todo el catálogo con los rebajados primero, 200 por página.
   - Magento: /all-products, 36 por página.
-El filtro se aplica dentro de cada página. /producto no está disponible en estas tiendas (cada ficha es distinta):
-watch las vuelve a leer por sus listados.
+El filtro se aplica dentro de cada página. /producto: en las Magento con `product_page` se lee la ficha por su link
+(precios en data-price-amount); en las demás, watch las vuelve a leer por sus listados.
 """
 from __future__ import annotations
 
@@ -49,6 +49,18 @@ OPTIONS: dict[str, dict] = {
     "coliseum": {**_MAGENTO, "brand_selector": ".brand"},
     "newbalance": dict(_MAGENTO),
     "converse": dict(_MAGENTO, max_pages=15),
+    # Magento con sección «sale» ordenable por mayor descuento (revisado 2026-11-29; /all-products ya no existe).
+    # robots.txt pide Crawl-delay 3: ingress lee pocas páginas por vuelta.
+    "thenorthface": dict(_MAGENTO, max_pages=17, product_page=True, listing=(
+        "/sale?product_list_order=discount_percent_filter&product_list_dir=desc&product_list_limit=36&p={page}")),
+    "guess": dict(_MAGENTO, max_pages=15, product_page=True, listing=(
+        "/sale?product_list_order=discount_percent_filter&product_list_dir=desc&product_list_limit=36&p={page}")),
+    # EFE y La Curacao (Grupo EFE, Magento): su página de ofertas, 24 por página en el orden de la tienda.
+    # robots.txt prohíbe product_list_order/dir/limit y /catalogsearch/: no se usan; se ordena dentro de la página.
+    "efe": dict(_MAGENTO, listing="/efe/oferta-web-efe.html?p={page}", page_size=24, max_pages=78,
+                brand_selector="span.brand-name", product_page=True),
+    "curacao": dict(_MAGENTO, listing="/curacao/oferta-web-efe.html?p={page}", page_size=24, max_pages=78,
+                    brand_selector="span.brand-name", product_page=True),
 }
 _PRICE_IN_TEXT = re.compile(r"S/\s*\.?\s*([\d.,]+)")
 
@@ -110,6 +122,31 @@ def parse_card(card: Node, store: StoreConfig, opts: dict) -> StoreItem | None:
     )
 
 
+def parse_magento_page(html: str, url: str, store: StoreConfig) -> StoreItem | None:
+    """Ficha de producto Magento: id y precios del bloque principal (no de los sugeridos de abajo)."""
+    tree = HTMLParser(html)
+    main = tree.css_first(".product-info-main") or tree.body
+    if main is None:
+        return None
+    def meta(prop: str) -> str:
+        n = tree.css_first(f'meta[property="{prop}"]')
+        return (n.attributes.get("content") or "").strip() if n else ""
+    title = _pick(main, ["h1.page-title span", "h1"]) or meta("og:title")
+    ext_id = _pick(main, ".price-box@data-product-id")
+    price = to_float(_pick(main, "[data-price-type='finalPrice']@data-price-amount")) or to_float(meta("product:price:amount"))
+    if not title or not ext_id or not price:
+        return None
+    list_price = to_float(_pick(main, "[data-price-type='oldPrice']@data-price-amount"))
+    brand = _pick(main, ["span.brand-name", ".brand"]) or store.brand
+    out_of_stock = main.css_first(".stock.unavailable, .out-of-stock") is not None
+    category, _ = classify(title, brand=brand, store_default=store.default_category)
+    return StoreItem(
+        external_id=ext_id, title=title[:300], url=url, image_url=meta("og:image").split("?")[0], price=price,
+        list_price=list_price if list_price and list_price > price else None, in_stock=not out_of_stock,
+        brand=brand[:80], category=category, key=product_key(title, brand, category),
+    )
+
+
 def _discount(i: StoreItem) -> float:
     return 1 - i.price / i.list_price if i.list_price else 0.0
 
@@ -141,7 +178,17 @@ class HtmlProvider:
         return items[:limit]
 
     async def product(self, store: str, external_id: str, url: str | None = None) -> StoreItem | None:
-        raise StoreHttpError(400, f"{store}: sin /producto; se vuelve a leer por sus listados")
+        if not self.opts.get("product_page"):
+            raise StoreHttpError(400, f"{store}: sin /producto; se vuelve a leer por sus listados")
+        if not url:
+            raise StoreHttpError(400, f"{store}: indica url (se lee la ficha del producto)")
+        try:
+            html = await curl_get(url)
+        except StoreHttpError as e:
+            if e.status == 404:
+                return None
+            raise
+        return parse_magento_page(html, url, self.store)
 
     async def categories(self, store: str) -> list[str]:
         return []

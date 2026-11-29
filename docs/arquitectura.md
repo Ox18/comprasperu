@@ -63,6 +63,15 @@ Cada decisión con su fecha. Las del 2026-11-28/29 las tomó Wilmer.
 - **`jb-comprasperu-watch`** vuelve a pedir, por su id en la tienda (`t_offers.external_id`), las ofertas sin
   precio confirmado hoy. Varias veces al día.
 
+- **Tiendas recuperadas (2026-11-29).** Antes de darlas por perdidas se revisaron las 15 que nadie leía
+  (evidencia en `proyectos/compras/evidencias/2026-11-29-examen-tiendas/`). Se suman 10, todas sin saltar protecciones:
+  Sodimac (misma plataforma que Falabella), Vivanda (plataforma «cord», 24 por dirección), The North Face y Guess
+  (Magento, sale por mayor descuento), EFE y La Curacao (Magento, página de ofertas; su robots.txt prohíbe ordenar),
+  Inkafarma y Mifarma (el buscador Algolia de su web, con su clave pública), Puma (Salesforce PWA) e Implementos
+  (API pública; sin precio tachado, solo historial). Quedan fuera: Adidas (anti-robot de Akamai) y Marathon (desafío
+  de Cloudflare), que no se evaden; Mercado Libre, que necesita una app y su token en developers.mercadolibre.com.pe;
+  Real Plaza, que ya no vende online, y Maestro, que redirige a Sodimac.
+
 ### Base de datos (`db-core-comprasperu`)
 - **Schema `sch_core`, tablas con prefijo `t_` (2026-11-29).** `public` queda como respaldo del comparador.
 - **Liquibase y pipeline.** Todo cambio de base es un archivo nuevo en `sql/`. PR → prueba en base vacía;
@@ -119,4 +128,5 @@ Cada decisión con su fecha. Las del 2026-11-28/29 las tomó Wilmer.
 | 6 | egress con reglas del bot, envío real y edición; watch por producto; summary con fotos | hecho (PR #12) |
 | 7 | Listo para arrancar: siembra de targets, Render, Mac + túnel, despliegue manual, guía | hecho (PR #13) |
 | 8 | API de tiendas y API Offers publicadas en Render; un pipeline por pieza | hecho (PR #14, #15) |
+| 9 | 10 tiendas recuperadas (35 en total) y dirección de la Mac desde la base | hecho (PR #18, #19) |
 | — | **Arranque** (Render, Mac, Cloudflare, Telegram, apagar el bot de la Mac) | espera «arranca»: [arranque.md](arranque.md) |

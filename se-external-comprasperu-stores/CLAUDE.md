@@ -6,3 +6,5 @@ Python/FastAPI. Habla directo con cada tienda. Un código, dos roles (`CAPTURE_R
 - Una petición a la vez por tienda. 403/429 → `StoreHttpError`, sin reintentos agresivos ni trucos para evadir.
 - `shared/normalizacion/` es una copia propia: no importar de otras carpetas.
 - Render la vuelve a desplegar sola al mergear si cambia esta carpeta.
+- Plataformas: vtex, falabella (Falabella, Tottus, Sodimac), ripley, shopify, html (incluye Magento), cord (Vivanda),
+  algolia (Inkafarma, Mifarma), puma, implementos. Sin lector a propósito: Adidas y Marathon (bloqueo anti-robot).

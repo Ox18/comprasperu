@@ -3,8 +3,10 @@
   - VTEX (11 tiendas): mayor descuento p1–p5, nuevos p1–p2, menor precio p1.
   - Shopify (6): mayor descuento p1–p7 (catálogo completo, 250 por página).
   - HTML: sus listados por páginas (Platanitos y Nike ya vienen por mayor descuento).
-  - Falabella, Tottus y Ripley: una fila por categoría (mayor descuento, p1). Las categorías se piden a la API de
-    tiendas (GET /categorias): Ripley y Falabella a la de la Mac, Tottus a la de Render.
+  - Falabella, Tottus, Sodimac, Ripley y Vivanda: una fila por categoría (mayor descuento, p1). Inkafarma y Mifarma:
+    una por departamento. Las categorías se piden a la API de tiendas (GET /categorias): Ripley y Falabella a la de
+    la Mac, el resto a la de Render.
+  - Inkafarma y Mifarma p1–p10, Puma (sale, hombre, mujer, niños) e Implementos (catálogo completo, sin descuento).
 Se puede correr varias veces: no duplica (índice único tienda + término + filtro + página).
 
     COMPRAS_DB_URL=... STORES_RENDER_URL=http://127.0.0.1:8031 STORES_MAC_URL=http://127.0.0.1:8032 \\
@@ -22,8 +24,14 @@ LOCAL = "postgresql://pgadmin:pgadmin@localhost:5432/db_comprasperu"
 VTEX = ["plazavea", "wong", "metro", "promart", "oechsle", "footloose", "renzocosta", "underarmour", "reebok",
         "levis", "calvinklein"]
 SHOPIFY = ["vans", "columbia", "hushpuppies", "viale", "dunkelvolk", "oakley"]
-HTML_PAGES = {"platanitos": 40, "nike": 15, "coliseum": 85, "newbalance": 19, "converse": 15}
-BY_CATEGORY = {"falabella": "mac", "ripley": "mac", "tottus": "render"}
+HTML_PAGES = {"platanitos": 40, "nike": 15, "coliseum": 85, "newbalance": 19, "converse": 15,
+              # Magento recuperadas el 2026-11-29 (sale por mayor descuento; EFE y La Curacao, su página de ofertas).
+              "thenorthface": 17, "guess": 15, "efe": 78, "curacao": 78}
+ALGOLIA = {"inkafarma": 10, "mifarma": 10}       # descuento ≥ 30 %, 100 por página (más, por departamento)
+PUMA = {"/sale": 5, "/hombre": 2, "/mujer": 2, "/ninos": 1}
+IMPLEMENTOS_PAGES = 60                           # sin precio tachado: catálogo completo, para el historial
+BY_CATEGORY = {"falabella": "mac", "ripley": "mac", "tottus": "render", "sodimac": "render", "vivanda": "render",
+               "inkafarma": "render", "mifarma": "render"}
 
 
 def static_targets() -> list[tuple]:
@@ -36,6 +44,11 @@ def static_targets() -> list[tuple]:
         rows += [(s, None, "descuento", p, "render") for p in range(1, 8)]
     for s, pages in HTML_PAGES.items():
         rows += [(s, None, "descuento", p, "render") for p in range(1, pages + 1)]
+    for s, pages in ALGOLIA.items():
+        rows += [(s, None, "descuento", p, "render") for p in range(1, pages + 1)]
+    for path, pages in PUMA.items():
+        rows += [("puma", path, "descuento", p, "render") for p in range(1, pages + 1)]
+    rows += [("implementos", None, "recomendados", p, "render") for p in range(1, IMPLEMENTOS_PAGES + 1)]
     return rows
 
 
