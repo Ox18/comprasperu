@@ -3,6 +3,7 @@ export interface EgressResult {
   notified: number;
   already_notified: number;
   below_min_pct: number;
+  fake_discount: number;
   crashes: number;
 }
 

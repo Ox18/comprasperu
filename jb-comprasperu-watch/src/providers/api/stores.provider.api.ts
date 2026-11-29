@@ -22,7 +22,7 @@ export class StoresProviderApi implements StoresProvider {
       r = await fetch(`${base}/capture`, {
         method: "POST",
         headers,
-        body: JSON.stringify({ store: t.store_slug, term: t.term, limit: 40 }),
+        body: JSON.stringify({ store: t.store_slug, term: t.term, filter: t.filter, page: t.page, limit: 40 }),
         signal: AbortSignal.timeout(this.cfg.timeoutMs ?? 60_000),
       });
     } catch (e) {

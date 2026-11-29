@@ -1,11 +1,20 @@
 export type Runner = "render" | "mac";
 
 /** Una búsqueda programada (tabla capture_targets). */
+export type Filter = "descuento" | "menor-precio" | "mayor-precio" | "nuevos" | "recomendados";
+
+/** Qué leer (tabla t_capture_targets): tienda + filtro + página, o tienda + palabra. */
 export interface CaptureTarget {
   id: number;
   store_slug: string;
-  term: string;
+  term: string | null;
+  filter: Filter | null;
+  page: number;
   runner: Runner;
+}
+
+export function targetLabel(t: CaptureTarget): string {
+  return t.filter ? `${t.filter} p${t.page}` : `"${t.term}"`;
 }
 
 /** Un producto tal como lo devuelve la API de tiendas, listo para capture_offers(). */

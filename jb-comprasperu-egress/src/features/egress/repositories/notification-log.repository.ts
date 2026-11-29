@@ -1,3 +1,6 @@
+import type { NotifyReason } from "../../../shared/types";
+import type { SentMessage } from "../../../providers/telegram.provider";
+
 export interface NotificationLogEntry {
   offerId: number;
   price: string | number;
@@ -7,6 +10,12 @@ export interface NotificationLogEntry {
   mode: "dry-run" | "telegram";
   ok: boolean;
   error: string | null;
+  messages: SentMessage[];
+  usualPrice: string | null;
+  minPrice: string | null;
+  historyDays: number;
+  realPct: number | null;
+  reason: NotifyReason;
 }
 
 export interface NotificationLogRepository {
