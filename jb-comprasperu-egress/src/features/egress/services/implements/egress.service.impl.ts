@@ -40,11 +40,11 @@ export class EgressServiceImpl implements EgressService {
       // 4) Idempotencia: primera vez o el precio bajó ≥ 5 % desde el último aviso.
       //    En modo prueba solo se consulta: marcar la oferta haría que el envío real de después no la avise.
       const dryRun = this.telegram.mode === "dry-run";
-      const canNotify = dryRun ? await this.offers.wouldNotify(c.id) : await this.offers.claimNotification(c.id);
-      if (!canNotify) { r.already_notified++; continue; }
+      const claim = dryRun ? await this.offers.wouldNotify(c.id) : await this.offers.claimNotification(c.id);
+      if (!claim.ok) { r.already_notified++; continue; }
 
       const threads = topicsFor(Number(c.price), Number(c.list_price));
-      const text = formatDeal(c, isPriceError(c), { realPct: real.realPct, usual: c.usual_price });
+      const text = formatDeal(c, isPriceError(c), { realPct: real.realPct, usual: c.usual_price, previous: claim.previous });
       let ok = true, error: string | null = null, messages: SentMessage[] = [];
       try {
         messages = await this.telegram.send({ text, imageUrl: c.image_url, linkUrl: c.url, threads });

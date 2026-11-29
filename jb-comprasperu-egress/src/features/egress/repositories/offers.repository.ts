@@ -1,7 +1,13 @@
+export interface Claim {
+  ok: boolean;
+  /** Precio del aviso anterior más barato de ese producto (misma oferta, otra tienda o mismo título), si lo hubo. */
+  previous: string | null;
+}
+
 export interface OffersRepository {
-  /** Idempotencia: marca el aviso en UNA sentencia. false = no corresponde avisar:
-   *  ya se avisó y el precio no bajó al menos 5 %, o el mismo producto ya se avisó en otra tienda a igual o menor precio. */
-  claimNotification(offerId: number): Promise<boolean>;
+  /** Idempotencia: marca el aviso en UNA sentencia. ok=false = no corresponde avisar: ese producto (misma oferta, otra
+   *  tienda o mismo título) ya se avisó y el precio no bajó al menos 5 %. */
+  claimNotification(offerId: number): Promise<Claim>;
   /** Modo prueba: dice si se avisaría, sin marcar la oferta (así el envío real de después no la da por avisada). */
-  wouldNotify(offerId: number): Promise<boolean>;
+  wouldNotify(offerId: number): Promise<Claim>;
 }
