@@ -1,9 +1,13 @@
 import type { Sql } from "../../../../shared/db/client";
 import type { Claim, OffersRepository } from "../offers.repository";
 
-/** Título comparable (como el bot de la Mac): sin tildes, mayúsculas ni signos. */
+/** Título comparable, como aviso_local._title_key del bot de la Mac: sin tildes, mayúsculas, signos ni colores
+ *  (las variantes de color cuentan como el mismo producto). */
+const COLORS = "negro|blanco|azul|rojo|verde|gris|plata|dorado|rosado|morado|amarillo|naranja|celeste|beige|marron|" +
+  "plateado|grafito|black|white|blue|silver|gold|gray|grey";
 const TITLE_KEY = (col: string) =>
-  `btrim(regexp_replace(lower(translate(${col}, 'áéíóúüñÁÉÍÓÚÜÑ', 'aeiouunAEIOUUN')), '[^a-z0-9]+', ' ', 'g'))`;
+  `btrim(regexp_replace(regexp_replace(lower(translate(${col}, 'áéíóúüñÁÉÍÓÚÜÑ', 'aeiouunAEIOUUN')), ` +
+  `'\\m(${COLORS})\\M', ' ', 'g'), '[^a-z0-9]+', ' ', 'g'))`;
 
 /**
  * Se avisa solo si es la primera vez o si el precio BAJA ≥ 5 % respecto al aviso más barato de ese mismo producto:
