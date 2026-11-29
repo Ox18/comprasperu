@@ -13,7 +13,7 @@ class OffersServiceImpl:
         if provider is None:
             raise StoreNotSupported(store)
         try:
-            items = await provider.offers(store, q.filtro, q.limite, q.page)
+            items = await provider.offers(store, q.filtro, q.limite, q.page, q.categoria)
         except Exception as exc:  # noqa: BLE001
             raise StoreFailed(store, exc) from None
         return OffersResponse(store=store, filter=q.filtro, page=q.page, limit=q.limite, role=ROLE,

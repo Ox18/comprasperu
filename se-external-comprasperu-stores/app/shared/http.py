@@ -1,3 +1,5 @@
+import asyncio
+
 import httpx
 
 USER_AGENT = ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
@@ -20,3 +22,21 @@ def to_float(value) -> float | None:
     except ValueError:
         return None
     return f if f == f and f not in (float("inf"), float("-inf")) else None
+
+
+class StoreHttpError(Exception):
+    def __init__(self, status: int, detail: str = ""):
+        super().__init__(f"HTTP {status} {detail}".strip())
+        self.status = status
+
+
+async def curl_get(url: str, timeout: int = 40) -> str:
+    """HTML con el curl del sistema. Falabella y Tottus responden 403 a httpx (huella TLS) pero no a curl."""
+    proc = await asyncio.create_subprocess_exec(
+        "curl", "-sSL", "--compressed", "-m", str(timeout), "-A", USER_AGENT, "-H", "Accept-Language: es-PE",
+        "-w", "\n%{http_code}", url, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE)
+    out, err = await proc.communicate()
+    body, _, code = out.decode("utf-8", "ignore").rpartition("\n")
+    if proc.returncode or code != "200":
+        raise StoreHttpError(int(code) if code.isdigit() else 0, err.decode()[:100])
+    return body

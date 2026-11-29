@@ -50,7 +50,9 @@ Cada decisión con su fecha. Las del 2026-11-28/29 las tomó Wilmer.
 ### Captura
 - **Filtros en vez de recorrido completo (2026-11-28).** Tottus tiene 1,152 categorías: leerla entera toma más
   de una hora. Se leen solo los listados que la tienda ya ordena: mayor descuento, menor precio, mayor precio,
-  nuevos, recomendados, por páginas. `t_capture_targets` guarda tienda + filtro + página.
+  nuevos, recomendados, por páginas. `t_capture_targets` guarda tienda + filtro + página (+ categoría en el
+  campo `term` para Falabella y Tottus, cuyos listados van siempre por categoría; no ordenan por descuento:
+  se usa su evento de ofertas y se ordena por descuento dentro de la página).
 - **Un solo código de API de tiendas, dos lugares.** `se-external-comprasperu-stores` en Render (tiendas que
   aceptan servidores) y en la Mac (Ripley, Falabella: Cloudflare devuelve 403 a servidores).
 - **El túnel va entre API Offers y la API de la Mac.** Los jobs siempre llaman a `se-business-comprasperu-offers`;
@@ -109,6 +111,6 @@ Cada decisión con su fecha. Las del 2026-11-28/29 las tomó Wilmer.
 | 3 | Migrar `public` → `sch_core` (el origen es la tienda) | hecho (PR #4) |
 | 3b | Filtros en `t_capture_targets`, ids de Telegram, aviso solo si baja, descuento real contra historial | en curso (PR #5) |
 | 4 | Cargar los avisos ya enviados a Telegram | pendiente |
-| 5 | Lectores de tiendas en `se-external-comprasperu-stores` (`/ofertas` con filtros, `/producto`) | VTEX en PR #7; faltan Falabella/Tottus, Ripley, Shopify, HTML |
+| 5 | Lectores de tiendas en `se-external-comprasperu-stores` (`/ofertas` con filtros, `/producto`) | VTEX (PR #7), Falabella/Tottus (PR #8); faltan Ripley, Shopify, HTML |
 | 6 | `jb-comprasperu-summary`; `egress` con envío real y edición de mensajes | pendiente |
 | 7 | Túnel de Cloudflare para la Mac, despliegue y apagar el vigilante | pendiente («arranca») |
