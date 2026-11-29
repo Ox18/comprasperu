@@ -17,4 +17,17 @@ export class OffersRepositoryImpl implements OffersRepository {
       returning o.id`;
     return won.length > 0;
   }
+
+  async wouldNotify(offerId: number): Promise<boolean> {
+    // La misma condición que claimNotification, sin marcar nada (modo prueba).
+    const rows = await this.sql`
+      select 1 from sch_core.t_offers o
+       where o.id = ${offerId}
+         and (o.notified_at is null or o.price <= o.notified_price * 0.95)
+         and not exists (
+              select 1 from sch_core.t_offers s
+               where s.product_id = o.product_id and s.id <> o.id
+                 and s.notified_at is not null and s.notified_price <= o.price)`;
+    return rows.length > 0;
+  }
 }

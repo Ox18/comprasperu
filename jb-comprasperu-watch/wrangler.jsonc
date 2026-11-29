@@ -3,12 +3,16 @@
   "name": "jb-comprasperu-watch",
   "main": "src/index.ts",
   "compatibility_date": "2026-09-23",
+  "workers_dev": false, // solo cron: sin dirección pública
   "compatibility_flags": ["nodejs_compat"],
   // Supabase por Hyperdrive. En local: CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE (no se escribe aquí).
-  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "REEMPLAZAR-AL-ARRANCAR" }],
-  "triggers": { "crons": ["0 12,16,20,0 * * *"] }, // 7, 11, 15 y 19 h de Lima
-  "vars": { "OFFERS_API_URL": "http://127.0.0.1:8788", "WATCHER_TARGETS_PER_RUN": "10", "WATCH_PRODUCTS_PER_RUN": "60",
-            "WATCH_SKIP_STORES": "platanitos,nike,coliseum,newbalance,converse",
+  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "78b5ff3a8780490ead7f0cdbf6ee36f6" }],
+  "triggers": { "crons": ["*/30 * * * *"] }, // cada 30 minutos (48 vueltas al día)
+  // Por vuelta: 5 listados + 40 productos = 45 llamadas, bajo el tope de 50 del plan gratis de Workers.
+  // Con Workers Paid (tope de 1,000) se puede subir WATCH_PRODUCTS_PER_RUN a ~500.
+  "vars": { "OFFERS_API_URL": "https://se-business-comprasperu-offers.onrender.com", "WATCHER_TARGETS_PER_RUN": "5", "WATCH_PRODUCTS_PER_RUN": "40",
+            // Sin /producto (HTML) + las tiendas de la Mac mientras esté apagada (al prenderla, quitar ripley…marathon).
+            "WATCH_SKIP_STORES": "platanitos,nike,coliseum,newbalance,converse,ripley,falabella,efe,curacao,marathon",
             "WATCH_URL_STORES": "ripley,vans,columbia,hushpuppies,viale,dunkelvolk,oakley,thenorthface,guess,efe,curacao,vivanda,puma,marathon" }
   // Secreto (wrangler secret put): OFFERS_API_KEY
 }

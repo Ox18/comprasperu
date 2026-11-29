@@ -5,6 +5,8 @@ export interface StaleOffer {
   store_slug: string;
   external_id: string;
   url: string;
+  /** 0 avisada (7 días), 1 descuento ≥ 30 %, 2 vista en 7 días, 3 resto. */
+  priority: number;
 }
 
 export interface OffersRepository {
@@ -12,7 +14,7 @@ export interface OffersRepository {
   capture(store: string, items: StoreItem[]): Promise<CaptureSummary>;
   /** Ofertas con stock cuyo último precio confirmado no es de hoy (Lima): las que watch debe volver a mirar. */
   countWithoutPriceToday(): Promise<number>;
-  /** Las ofertas con stock cuyo último precio confirmado es más viejo (primero las más atrasadas).
+  /** Las ofertas con stock sin precio de hoy, por prioridad (avisadas, con descuento, recientes) y atraso.
    *  Se saltan las tiendas sin /producto y, en las que buscan por id, las que aún tienen id provisional. */
   staleOffers(limit: number, skipStores: string[], urlStores: string[]): Promise<StaleOffer[]>;
   /** La tienda ya no tiene el producto: queda sin stock (egress edita su aviso si lo hubo). */

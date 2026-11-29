@@ -38,7 +38,10 @@ export class EgressServiceImpl implements EgressService {
       const real = realDiscount(c);
       if (!real.notify) { r.fake_discount++; continue; }
       // 4) Idempotencia: primera vez o el precio bajó ≥ 5 % desde el último aviso.
-      if (!(await this.offers.claimNotification(c.id))) { r.already_notified++; continue; }
+      //    En modo prueba solo se consulta: marcar la oferta haría que el envío real de después no la avise.
+      const dryRun = this.telegram.mode === "dry-run";
+      const canNotify = dryRun ? await this.offers.wouldNotify(c.id) : await this.offers.claimNotification(c.id);
+      if (!canNotify) { r.already_notified++; continue; }
 
       const threads = topicsFor(Number(c.price), Number(c.list_price));
       const text = formatDeal(c, isPriceError(c), { realPct: real.realPct, usual: c.usual_price });

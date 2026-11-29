@@ -3,10 +3,11 @@
   "name": "jb-comprasperu-ingress",
   "main": "src/index.ts",
   "compatibility_date": "2026-09-23",
+  "workers_dev": false, // solo cron: sin dirección pública
   "compatibility_flags": ["nodejs_compat"],
   // Supabase por Hyperdrive. En local: CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE (no se escribe aquí).
-  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "REEMPLAZAR-AL-ARRANCAR" }],
+  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "78b5ff3a8780490ead7f0cdbf6ee36f6" }],
   "triggers": { "crons": ["* * * * *"] }, // cada minuto, unas pocas búsquedas
-  "vars": { "OFFERS_API_URL": "http://127.0.0.1:8788", "INGRESS_TARGETS_PER_RUN": "3" }
+  "vars": { "OFFERS_API_URL": "https://se-business-comprasperu-offers.onrender.com", "INGRESS_TARGETS_PER_RUN": "3" }
   // Secreto (wrangler secret put): OFFERS_API_KEY
 }
