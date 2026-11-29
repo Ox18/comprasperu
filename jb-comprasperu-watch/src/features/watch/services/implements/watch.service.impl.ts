@@ -1,6 +1,6 @@
 import { errorMessage } from "../../../../shared/errors";
 import { classify, type CrashEntry } from "../../../../shared/errors/classify";
-import type { CaptureResult, CaptureTarget } from "../../../../shared/types";
+import { targetLabel, type CaptureResult, type CaptureTarget } from "../../../../shared/types";
 import type { StoresProvider } from "../../../../providers/stores.provider";
 import type { CaptureTargetsRepository } from "../../repositories/capture-targets.repository";
 import type { OffersRepository } from "../../repositories/offers.repository";
@@ -31,7 +31,7 @@ export class WatchServiceImpl implements WatchService {
   }
 
   private async capture(t: CaptureTarget): Promise<CaptureResult> {
-    const label = { target: `${t.store_slug}:${t.term}`, runner: t.runner };
+    const label = { target: `${t.store_slug}:${targetLabel(t)}`, runner: t.runner };
     try {
       const items = await this.stores.search(t);
       const summary = await this.offers.capture(t.store_slug, items);
@@ -39,7 +39,7 @@ export class WatchServiceImpl implements WatchService {
       return { ...label, ...summary };
     } catch (e) {
       this.crashes++;
-      await this.report(classify(e, { store: t.store_slug, target: `${t.term} [${t.runner}]` }));
+      await this.report(classify(e, { store: t.store_slug, target: `${targetLabel(t)} [${t.runner}]` }));
       await this.targets.markError(t.id, errorMessage(e, 500));
       return { ...label, error: errorMessage(e, 200) };
     }

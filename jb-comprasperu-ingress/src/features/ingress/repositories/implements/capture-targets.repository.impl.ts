@@ -15,7 +15,7 @@ export class CaptureTargetsRepositoryImpl implements CaptureTargetsRepository {
           order by last_run_at nulls first, id
           limit ${n}
           for update skip locked)
-      returning t.id, t.store_slug, t.term, t.runner`;
+      returning t.id, t.store_slug, t.term, t.filter, t.page, t.runner`;
   }
 
   async markOk(id: number, count: number): Promise<void> {
