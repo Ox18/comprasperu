@@ -12,7 +12,9 @@ class StoreProvider(Protocol):
     async def offers(self, store: str, filter: Filter, limit: int, page: int,
                      category: str | None = None) -> list[StoreItem]: ...
 
-    async def product(self, store: str, external_id: str) -> StoreItem | None: ...
+    async def product(self, store: str, external_id: str, url: str | None = None) -> StoreItem | None:
+        """Por id; algunas tiendas (Ripley) necesitan el link."""
+        ...
 
     async def categories(self, store: str) -> list[str]:
         """Rutas de categoría, para tiendas cuyos listados van siempre por categoría."""

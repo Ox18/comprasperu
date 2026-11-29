@@ -13,7 +13,7 @@ class ProductServiceImpl:
         if provider is None:
             raise StoreNotSupported(store)
         try:
-            item = await provider.product(store, q.id)
+            item = await provider.product(store, q.id, q.url)
         except Exception as exc:  # noqa: BLE001
             raise StoreFailed(store, exc) from None
         return ProductResponse(store=store, role=ROLE, items=[item] if item else [])
