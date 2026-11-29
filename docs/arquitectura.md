@@ -77,9 +77,14 @@ Cada decisión con su fecha. Las del 2026-11-28/29 las tomó Wilmer.
 
 ### Avisos a Telegram (`jb-comprasperu-egress`)
 - **Cuándo se avisa (2026-11-29):**
-  1. Oferta nueva con descuento ≥ 30 % que nunca se avisó.
-  2. Después, **solo si el precio baja** respecto al último precio avisado (≥ 5 % más barato).
-  3. No se avisa si el mismo producto ya se avisó en otra tienda a igual o menor precio.
+  1. La tienda muestra descuento ≥ 30 %.
+  2. **Es una bajada real según el historial** (idea de Christian: 40 → 80 → 40 no es descuento). Con 7 días o
+     más de historial en los últimos 60, el precio debe estar bajo el mínimo de esos 60 días o ≥ 5 % bajo el
+     precio habitual (el que más días tuvo). Sin historial se avisa igual (`sin_historial`) y desde ahí se guarda.
+  3. Primera vez, o **solo si el precio baja** ≥ 5 % respecto al último aviso. No hay re-aviso por tiempo.
+  4. No se avisa si el mismo producto ya se avisó en otra tienda a igual o menor precio.
+  Cada aviso guarda en `t_notification_log` el motivo (`minimo_60d`, `bajo_habitual`, `sin_historial`), el precio
+  habitual, el mínimo, el descuento real y los ids de los mensajes de Telegram.
   La reserva del aviso es atómica en la base (`UPDATE … RETURNING` sobre `t_offers.notified_*`): nunca se
   manda dos veces aunque corran dos egress a la vez.
 - **Temas:** «X% a Y% Descuento» 🔥; copias a «S/ X a S/ Y Precio» 💰 solo desde 70 %.
@@ -101,7 +106,8 @@ Cada decisión con su fecha. Las del 2026-11-28/29 las tomó Wilmer.
 |---|---|---|
 | 1 | Estructura del repo, nombres y capas | hecho (PR #1) |
 | 2 | Base: `sch_core`, pipeline, intervalos, `t_crash_log` | hecho (PR #2, #3) |
-| 3 | Migrar `public` → `sch_core` con origen; filtros en `t_capture_targets`; `message_id` | en curso (PR #4) |
+| 3 | Migrar `public` → `sch_core` (el origen es la tienda) | hecho (PR #4) |
+| 3b | Filtros en `t_capture_targets`, ids de Telegram, aviso solo si baja, descuento real contra historial | en curso (PR #5) |
 | 4 | Cargar los avisos ya enviados a Telegram | pendiente |
 | 5 | Lectores de tiendas en `se-external-comprasperu-stores` (`/ofertas` con filtros, `/producto`) | pendiente |
 | 6 | `jb-comprasperu-summary`; `egress` con envío real y edición de mensajes | pendiente |
