@@ -10,7 +10,8 @@ RAW = {"productId": "157545545", "displayName": "GALAXY S25 ULTRA 256GB", "brand
 
 
 def test_listado_precio_antes_y_cmr():
-    i = to_store_item(RAW, STORES["falabella"])
+    # La categoría de la tienda ayuda a reconocer el modelo (clave m|marca|modelo).
+    i = to_store_item(RAW, STORES["falabella"], "/falabella-pe/category/cat760706/Celulares-y-Telefonos")
     assert (i.price, i.list_price, i.card_prices) == (3099.0, 6549.0, {"CMR": 2929.0})
     assert i.url == "https://www.falabella.com.pe/falabella-pe/product/157545545/galaxy"
     assert i.key.startswith("m|samsung")
