@@ -1,11 +1,12 @@
 """Tienda → proveedor según su plataforma. Se agregan plataformas a medida que se migran los lectores."""
 from __future__ import annotations
 
+from app.providers.implements.falabella_provider import FalabellaProvider
 from app.providers.implements.vtex_provider import VtexProvider
 from app.providers.store_provider import StoreProvider
 from app.shared.stores import STORES
 
-_BY_PLATFORM = {"vtex": VtexProvider}
+_BY_PLATFORM = {"vtex": VtexProvider, "falabella": FalabellaProvider}
 
 
 def get_provider(store: str) -> StoreProvider | None:

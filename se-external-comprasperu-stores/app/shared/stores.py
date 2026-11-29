@@ -11,6 +11,8 @@ class StoreConfig:
     platform: str          # vtex | falabella | ripley | shopify | html
     base_url: str
     default_category: str = "otros"
+    site_prefix: str = ""  # Falabella y Tottus: «/falabella-pe», «/tottus-pe»
+    needs_category: bool = False  # sus listados van siempre por categoría (o búsqueda)
 
 
 STORES: dict[str, StoreConfig] = {s.slug: s for s in [
@@ -25,4 +27,7 @@ STORES: dict[str, StoreConfig] = {s.slug: s for s in [
     StoreConfig("reebok", "Reebok", "vtex", "https://www.reebok.pe", "calzado"),
     StoreConfig("levis", "Levi's", "vtex", "https://www.levi.pe", "moda"),
     StoreConfig("calvinklein", "Calvin Klein", "vtex", "https://www.calvinklein.pe", "moda"),
+    # Falabella bloquea servidores: va en la Mac (rol mac). Tottus usa la misma plataforma.
+    StoreConfig("falabella", "Falabella", "falabella", "https://www.falabella.com.pe", "otros", "/falabella-pe", True),
+    StoreConfig("tottus", "Tottus", "falabella", "https://www.tottus.com.pe", "alimentos", "/tottus-pe", True),
 ]}

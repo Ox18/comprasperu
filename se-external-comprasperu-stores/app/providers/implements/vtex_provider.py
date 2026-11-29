@@ -8,7 +8,7 @@ VTEX entrega como máximo 50 por consulta y hasta el producto 2,500.
 from __future__ import annotations
 
 from app.providers.mappers.vtex_mapper import to_store_item
-from app.shared.http import client_for
+from app.shared.http import StoreHttpError, client_for
 from app.shared.stores import StoreConfig
 from app.shared.types import Filter, StoreItem
 
@@ -24,17 +24,12 @@ MAX_PAGE_SIZE = 50
 MAX_FROM = 2500
 
 
-class StoreHttpError(Exception):
-    def __init__(self, status: int, detail: str = ""):
-        super().__init__(f"HTTP {status} {detail}".strip())
-        self.status = status
-
-
 class VtexProvider:
     def __init__(self, store: StoreConfig):
         self.store = store
 
-    async def offers(self, store: str, filter: Filter, limit: int, page: int) -> list[StoreItem]:
+    async def offers(self, store: str, filter: Filter, limit: int, page: int,
+                     category: str | None = None) -> list[StoreItem]:
         size = min(limit, MAX_PAGE_SIZE)
         start = (page - 1) * size
         if start >= MAX_FROM:
@@ -55,3 +50,6 @@ class VtexProvider:
         if not isinstance(data, list):
             return []
         return [i for i in (to_store_item(raw, self.store) for raw in data) if i]
+
+    async def categories(self, store: str) -> list[str]:
+        return []  # VTEX se lee completa ordenada: no hace falta categoría
