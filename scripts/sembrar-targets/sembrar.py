@@ -27,6 +27,7 @@ SHOPIFY = ["vans", "columbia", "hushpuppies", "viale", "dunkelvolk", "oakley"]
 HTML_PAGES = {"platanitos": 40, "nike": 15, "coliseum": 85, "newbalance": 19, "converse": 15,
               # Magento recuperadas el 2026-11-29 (sale por mayor descuento; EFE y La Curacao, su página de ofertas).
               "thenorthface": 17, "guess": 15, "efe": 78, "curacao": 78}
+MAC_HTML = {"efe", "curacao"}                  # responden 426 a los servidores de Render: van a la Mac
 ALGOLIA = {"inkafarma": 10, "mifarma": 10}       # descuento ≥ 30 %, 100 por página (más, por departamento)
 PUMA = {"/sale": 5, "/hombre": 2, "/mujer": 2, "/ninos": 1}
 IMPLEMENTOS_PAGES = 60                           # sin precio tachado: catálogo completo, para el historial
@@ -43,7 +44,8 @@ def static_targets() -> list[tuple]:
     for s in SHOPIFY:
         rows += [(s, None, "descuento", p, "render") for p in range(1, 8)]
     for s, pages in HTML_PAGES.items():
-        rows += [(s, None, "descuento", p, "render") for p in range(1, pages + 1)]
+        runner = "mac" if s in MAC_HTML else "render"
+        rows += [(s, None, "descuento", p, runner) for p in range(1, pages + 1)]
     for s, pages in ALGOLIA.items():
         rows += [(s, None, "descuento", p, "render") for p in range(1, pages + 1)]
     for path, pages in PUMA.items():

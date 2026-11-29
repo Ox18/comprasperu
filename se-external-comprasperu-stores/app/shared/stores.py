@@ -51,6 +51,7 @@ STORES: dict[str, StoreConfig] = {s.slug: s for s in [
     StoreConfig("converse", "Converse", "html", "https://www.converse.com.pe", "calzado", brand="Converse"),
     StoreConfig("thenorthface", "The North Face", "html", "https://www.thenorthface.com.pe", "moda", brand="The North Face"),
     StoreConfig("guess", "Guess", "html", "https://www.guess.com.pe", "moda", brand="Guess"),
+    # EFE y La Curacao responden 426 a los servidores de Render: van en la Mac (rol mac).
     StoreConfig("efe", "Tiendas EFE", "html", "https://www.efe.com.pe", "tecnologia"),
     StoreConfig("curacao", "La Curacao", "html", "https://www.lacuracao.pe", "tecnologia"),
     # Recuperadas el 2026-11-29 (ver docs/arquitectura.md).

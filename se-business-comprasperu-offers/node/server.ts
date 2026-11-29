@@ -12,7 +12,7 @@ const env: Env = {
   STORES_MAC_URL: process.env.STORES_MAC_URL ?? "",
   STORES_RENDER_KEY: process.env.STORES_RENDER_KEY,
   STORES_MAC_KEY: process.env.STORES_MAC_KEY,
-  MAC_STORES: process.env.MAC_STORES ?? "ripley,falabella",
+  MAC_STORES: process.env.MAC_STORES ?? "ripley,falabella,efe,curacao",
   OFFERS_API_KEY: process.env.OFFERS_API_KEY,
   DATABASE_URL: process.env.DATABASE_URL,
 };
