@@ -12,6 +12,70 @@ cada producto ya capturado que todavía no tiene precio de hoy.
 
 Diagrama y decisiones: [docs/arquitectura.md](docs/arquitectura.md). Cómo arrancar: [docs/arranque.md](docs/arranque.md).
 
+## Levantar en local
+
+Revisar `ram-presupuesto` antes y apagar todo al terminar (Ctrl-C en cada terminal). Cada pieza va en su propia terminal.
+
+| Pieza | Puerto |
+|---|---|
+| API de tiendas, rol render | 8031 |
+| API de tiendas, rol mac (Ripley, Falabella) | 8032 |
+| API Offers | 8788 |
+| Jobs (uno a la vez, o cambiar `--port`) | 8787 |
+
+**1. Base de datos** (Postgres local, BD `db_comprasperu`):
+```bash
+cd db-core-comprasperu
+liquibase --changelog-file=changelog.yaml --url=jdbc:postgresql://localhost:5432/db_comprasperu \
+  --username=pgadmin --password=*** update
+```
+
+**2. API de tiendas** (`se-external-comprasperu-stores`):
+```bash
+cd se-external-comprasperu-stores
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt   # solo la primera vez
+CAPTURE_ROLE=render .venv/bin/uvicorn app.main:app --port 8031       # tiendas sin anti-robot
+CAPTURE_ROLE=mac    .venv/bin/uvicorn app.main:app --port 8032       # Ripley y Falabella (otra terminal)
+
+# probar
+curl "http://127.0.0.1:8031/ofertas?tienda=plazavea&filtro=descuento&limite=5"
+curl "http://127.0.0.1:8031/categorias?tienda=tottus"     # Falabella, Tottus y Ripley piden categoria
+.venv/bin/python -m pytest -q tests
+```
+Filtros: `descuento`, `menor-precio`, `mayor-precio`, `nuevos`, `recomendados`.
+
+**3. API Offers** (`se-business-comprasperu-offers`):
+```bash
+cd se-business-comprasperu-offers
+npm install                                  # solo la primera vez
+npm run build:node
+STORES_RENDER_URL=http://127.0.0.1:8031 STORES_MAC_URL=http://127.0.0.1:8032 PORT=8788 node dist/server.mjs
+
+# probar (sin OFFERS_API_KEY no pide clave)
+curl "http://127.0.0.1:8788/ofertas?tienda=plazavea&filtro=descuento&limite=5"
+```
+También se puede con wrangler: `npm run dev` (puerto 8788).
+
+**4. Jobs** (`jb-comprasperu-ingress`, `-watch`, `-egress`, `-summary`):
+
+Darles la conexión a una base **de prueba** en la terminal donde se levanta el job (nunca en un archivo del repo):
+```bash
+export CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE='postgresql://pgadmin:***@localhost:5432/db_comprasperu'
+```
+```bash
+# ingress y watch: apuntar a la API Offers local
+cd jb-comprasperu-ingress && npm install
+npx wrangler dev --test-scheduled --port 8787 --var OFFERS_API_URL:http://127.0.0.1:8788
+
+# egress y summary: SIEMPRE con dry-run (en wrangler.jsonc están en "telegram" y mandarían al grupo real)
+cd jb-comprasperu-egress && npm install
+npx wrangler dev --test-scheduled --port 8787 --var SEND_MODE:dry-run
+
+# disparar una vuelta del cron
+curl "http://127.0.0.1:8787/__scheduled?cron=*"
+```
+Ver el resultado en `sch_core.t_job_runs` y `sch_core.t_crash_log`.
+
 ## Carpetas
 
 Nombres con la convención tipo-capa-dominio (`db-`, `se-business-`, `se-external-`, `jb-`, `st-`).
