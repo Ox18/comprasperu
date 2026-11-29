@@ -1,6 +1,6 @@
 # db-core-comprasperu: aplica los cambios de Liquibase.
 #  - Pull request a master: los prueba en un PostgreSQL vacío (dos veces: la 2.ª no debe hacer nada).
-#  - Push a master: los aplica en Supabase (schema sch_core).
+#  - Push a master: validate → status → update en Supabase (schema sch_core).
 # Secreto necesario: SUPABASE_POOLER_URL (postgresql://usuario:clave@host:5432/postgres, pooler en modo sesión,
 # porque GitHub no tiene IPv6 y la conexión directa de Supabase solo responde por IPv6).
 name: db-core-comprasperu
@@ -8,10 +8,10 @@ name: db-core-comprasperu
 on:
   pull_request:
     branches: [master]
-    paths: ["db-core-comprasperu/**", ".github/workflows/db-core-comprasperu.yml"]
+    paths: ["db-core-comprasperu/**", ".github/workflows/db-core-comprasperu.yml", ".github/scripts/liquibase-supabase.sh"]
   push:
     branches: [master]
-    paths: ["db-core-comprasperu/**", ".github/workflows/db-core-comprasperu.yml"]
+    paths: ["db-core-comprasperu/**", ".github/workflows/db-core-comprasperu.yml", ".github/scripts/liquibase-supabase.sh"]
   workflow_dispatch:
 
 concurrency:
@@ -37,6 +37,11 @@ jobs:
           --health-cmd "pg_isready -U test" --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
+      - name: Liquibase validate
+        run: |
+          docker run --rm --network host -v "$PWD/db-core-comprasperu:/liquibase/changelog" $LIQUIBASE_IMAGE \
+            --changelog-file=changelog.yaml --search-path=/liquibase/changelog \
+            --url=jdbc:postgresql://localhost:5432/db_comprasperu --username=test --password=test validate
       - name: Liquibase update (1.ª vez)
         run: |
           docker run --rm --network host -v "$PWD/db-core-comprasperu:/liquibase/changelog" $LIQUIBASE_IMAGE \
@@ -63,27 +68,7 @@ jobs:
     environment: supabase
     steps:
       - uses: actions/checkout@v4
-      - name: Datos de conexión (sin mostrar la clave)
+      - name: Liquibase validate → status → update (Supabase)
         env:
           DB_URL: ${{ secrets.SUPABASE_POOLER_URL }}
-        run: |
-          test -n "$DB_URL" || { echo "Falta el secreto SUPABASE_POOLER_URL"; exit 1; }
-          python3 - <<'PY' >> "$GITHUB_ENV"
-          import os, urllib.parse as u
-          p = u.urlsplit(os.environ["DB_URL"])
-          pw = u.unquote(p.password or "")
-          print(f"::add-mask::{pw}")
-          print(f"LB_URL=jdbc:postgresql://{p.hostname}:{p.port or 5432}{p.path or '/postgres'}?sslmode=require")
-          print(f"LB_USER={u.unquote(p.username or '')}")
-          print(f"LB_PASSWORD={pw}")
-          PY
-      - name: Liquibase status
-        run: |
-          docker run --rm -v "$PWD/db-core-comprasperu:/liquibase/changelog" \
-            -e LIQUIBASE_COMMAND_URL="$LB_URL" -e LIQUIBASE_COMMAND_USERNAME="$LB_USER" -e LIQUIBASE_COMMAND_PASSWORD="$LB_PASSWORD" \
-            $LIQUIBASE_IMAGE --changelog-file=changelog.yaml --search-path=/liquibase/changelog status --verbose
-      - name: Liquibase update
-        run: |
-          docker run --rm -v "$PWD/db-core-comprasperu:/liquibase/changelog" \
-            -e LIQUIBASE_COMMAND_URL="$LB_URL" -e LIQUIBASE_COMMAND_USERNAME="$LB_USER" -e LIQUIBASE_COMMAND_PASSWORD="$LB_PASSWORD" \
-            $LIQUIBASE_IMAGE --changelog-file=changelog.yaml --search-path=/liquibase/changelog update
+        run: .github/scripts/liquibase-supabase.sh validate status update
