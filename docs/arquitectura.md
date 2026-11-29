@@ -108,9 +108,9 @@ Cada decisión con su fecha. Las del 2026-11-28/29 las tomó Wilmer.
 |---|---|---|
 | 1 | Estructura del repo, nombres y capas | hecho (PR #1) |
 | 2 | Base: `sch_core`, pipeline, intervalos, `t_crash_log` | hecho (PR #2, #3) |
-| 3 | Migrar `public` → `sch_core` (el origen es la tienda) | hecho (PR #4) |
-| 3b | Filtros en `t_capture_targets`, ids de Telegram, aviso solo si baja, descuento real contra historial | en curso (PR #5) |
-| 4 | Cargar los avisos ya enviados a Telegram (`scripts/cargar-avisos-telegram`) | hecho (PR #6) |
-| 5 | Lectores de tiendas en `se-external-comprasperu-stores` (`/ofertas` con filtros, `/producto`) | VTEX (PR #7), Falabella/Tottus (PR #8); faltan Ripley, Shopify, HTML |
-| 6 | `jb-comprasperu-summary`; `egress` con envío real y edición de mensajes | pendiente |
-| 7 | Túnel de Cloudflare para la Mac, despliegue y apagar el vigilante | pendiente («arranca») |
+| 3 | Migrar `public` → `sch_core`; filtros, ids de Telegram, aviso solo si baja, descuento real | hecho (PR #4, #5) |
+| 4 | Cargar los avisos ya enviados a Telegram | hecho (PR #6, #9; 22,713 cargados en Supabase) |
+| 5 | API de tiendas: VTEX, Falabella/Tottus, Ripley, Shopify, HTML (27 tiendas) | hecho (PR #7, #8, #10, #11) |
+| 6 | egress con reglas del bot, envío real y edición; watch por producto; summary con fotos | hecho (PR #12) |
+| 7 | Listo para arrancar: siembra de targets, Render, Mac + túnel, despliegue manual, guía | hecho (PR #13) |
+| — | **Arranque** (Render, Mac, Cloudflare, Telegram, apagar el bot de la Mac) | espera «arranca»: [arranque.md](arranque.md) |

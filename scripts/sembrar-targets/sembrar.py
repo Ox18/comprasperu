@@ -1,0 +1,76 @@
+"""Llena sch_core.t_capture_targets: qué lee jb-comprasperu-ingress, con la estrategia por filtros.
+
+  - VTEX (11 tiendas): mayor descuento p1–p5, nuevos p1–p2, menor precio p1.
+  - Shopify (6): mayor descuento p1–p7 (catálogo completo, 250 por página).
+  - HTML: sus listados por páginas (Platanitos y Nike ya vienen por mayor descuento).
+  - Falabella, Tottus y Ripley: una fila por categoría (mayor descuento, p1). Las categorías se piden a la API de
+    tiendas (GET /categorias): Ripley y Falabella a la de la Mac, Tottus a la de Render.
+Se puede correr varias veces: no duplica (índice único tienda + término + filtro + página).
+
+    COMPRAS_DB_URL=... STORES_RENDER_URL=http://127.0.0.1:8031 STORES_MAC_URL=http://127.0.0.1:8032 \\
+      STORES_MAC_KEY=... python sembrar.py [--dry-run] [--sin-categorias]
+"""
+from __future__ import annotations
+
+import argparse
+import os
+
+import httpx
+import psycopg
+
+LOCAL = "postgresql://pgadmin:pgadmin@localhost:5432/db_comprasperu"
+VTEX = ["plazavea", "wong", "metro", "promart", "oechsle", "footloose", "renzocosta", "underarmour", "reebok",
+        "levis", "calvinklein"]
+SHOPIFY = ["vans", "columbia", "hushpuppies", "viale", "dunkelvolk", "oakley"]
+HTML_PAGES = {"platanitos": 40, "nike": 15, "coliseum": 85, "newbalance": 19, "converse": 15}
+BY_CATEGORY = {"falabella": "mac", "ripley": "mac", "tottus": "render"}
+
+
+def static_targets() -> list[tuple]:
+    rows = []
+    for s in VTEX:
+        rows += [(s, None, "descuento", p, "render") for p in range(1, 6)]
+        rows += [(s, None, "nuevos", p, "render") for p in range(1, 3)]
+        rows.append((s, None, "menor-precio", 1, "render"))
+    for s in SHOPIFY:
+        rows += [(s, None, "descuento", p, "render") for p in range(1, 8)]
+    for s, pages in HTML_PAGES.items():
+        rows += [(s, None, "descuento", p, "render") for p in range(1, pages + 1)]
+    return rows
+
+
+def category_targets() -> list[tuple]:
+    urls = {"render": os.environ.get("STORES_RENDER_URL", "http://127.0.0.1:8031"),
+            "mac": os.environ.get("STORES_MAC_URL", "http://127.0.0.1:8032")}
+    headers = {"x-capture-key": os.environ["STORES_MAC_KEY"]} if os.environ.get("STORES_MAC_KEY") else {}
+    rows = []
+    for store, runner in BY_CATEGORY.items():
+        r = httpx.get(f"{urls[runner]}/categorias", params={"tienda": store}, headers=headers, timeout=120)
+        r.raise_for_status()
+        cats = r.json()["categories"]
+        print(f"  {store}: {len(cats)} categorías")
+        rows += [(store, c, "descuento", 1, runner) for c in cats]
+    return rows
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--sin-categorias", action="store_true", help="solo VTEX, Shopify y HTML")
+    a = ap.parse_args()
+    rows = static_targets() + ([] if a.sin_categorias else category_targets())
+    print(f"{len(rows)} targets")
+    if a.dry_run:
+        return
+    with psycopg.connect(os.environ.get("COMPRAS_DB_URL", LOCAL)) as conn:
+        with conn.cursor() as cur:
+            cur.executemany("""insert into sch_core.t_capture_targets (store_slug, term, filter, page, runner)
+                               values (%s, %s, %s, %s, %s)
+                               on conflict (store_slug, coalesce(term, ''), coalesce(filter, ''), page) do nothing""", rows)
+        conn.commit()
+        n = conn.execute("select count(*) from sch_core.t_capture_targets where active").fetchone()[0]
+    print(f"listo: {n} targets activos")
+
+
+if __name__ == "__main__":
+    main()
