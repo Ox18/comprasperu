@@ -7,5 +7,6 @@
   // Supabase por Hyperdrive. En local: CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE (no se escribe aquí).
   "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "poc-local" }],
   "triggers": { "crons": ["* * * * *"] }, // cada minuto, unas pocas búsquedas
-  "vars": { "RENDER_API_URL": "http://127.0.0.1:8031", "MAC_API_URL": "http://127.0.0.1:8032", "INGRESS_TARGETS_PER_RUN": "2" }
+  "vars": { "OFFERS_API_URL": "http://127.0.0.1:8788", "INGRESS_TARGETS_PER_RUN": "2" }
+  // Secreto (wrangler secret put): OFFERS_API_KEY
 }

@@ -7,6 +7,6 @@ export class ProductServiceImpl implements ProductService {
 
   async get(q: ProductQuery): Promise<ProductResult> {
     const { runner, provider } = this.router.pick(q.store);
-    return { store: q.store, runner, item: await provider.product(q.store, q.id) };
+    return { store: q.store, runner, item: await provider.product(q.store, q.id, q.url) };
   }
 }

@@ -6,18 +6,23 @@ import { CaptureTargetsRepositoryImpl } from "./features/watch/repositories/impl
 import { JobRunsRepositoryImpl } from "./features/watch/repositories/implements/job-runs.repository.impl";
 import { OffersRepositoryImpl } from "./features/watch/repositories/implements/offers.repository.impl";
 import { WatchServiceImpl } from "./features/watch/services/implements/watch.service.impl";
-import { StoresProviderApi } from "./providers/api/stores.provider.api";
+import { OffersProviderApi } from "./providers/api/offers.provider.api";
 import { createDb } from "./shared/db/client";
 import { intVar } from "./shared/utils/env";
 import { runJob } from "./shared/utils/run-job";
 
 export interface Env {
   HYPERDRIVE: Hyperdrive;
-  RENDER_API_URL: string;
-  MAC_API_URL: string;
-  MAC_API_KEY?: string;
+  OFFERS_API_URL: string;   // se-business-comprasperu-offers
+  OFFERS_API_KEY?: string;  // secreto
   WATCHER_TARGETS_PER_RUN: string;
+  WATCH_PRODUCTS_PER_RUN: string;
+  WATCH_SKIP_STORES: string; // sin /producto (HTML)
+  WATCH_URL_STORES: string;  // buscan por link (Ripley, Shopify)
 }
+
+const list = (v: string | undefined) => (v ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+const offersApi = (env: Env) => new OffersProviderApi({ baseUrl: env.OFFERS_API_URL, apiKey: env.OFFERS_API_KEY });
 
 async function run(env: Env) {
   const sql = createDb(env.HYPERDRIVE);
@@ -26,9 +31,14 @@ async function run(env: Env) {
     await runJob("watch", runs, (runId) => new WatchServiceImpl(
       new CaptureTargetsRepositoryImpl(sql),
       new OffersRepositoryImpl(sql),
-      new StoresProviderApi({ renderUrl: env.RENDER_API_URL, macUrl: env.MAC_API_URL, macKey: env.MAC_API_KEY }),
+      offersApi(env),
       (entry) => runs.crash(runId, "watch", entry),
-    ).run(intVar(env.WATCHER_TARGETS_PER_RUN, 10)));
+    ).run({
+      targetsPerRun: intVar(env.WATCHER_TARGETS_PER_RUN, 10),
+      productsPerRun: intVar(env.WATCH_PRODUCTS_PER_RUN, 60),
+      skipStores: list(env.WATCH_SKIP_STORES),
+      urlStores: list(env.WATCH_URL_STORES),
+    }));
   } finally {
     await sql.end({ timeout: 5 });
   }

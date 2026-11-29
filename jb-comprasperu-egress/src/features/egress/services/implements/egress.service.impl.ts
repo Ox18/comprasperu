@@ -1,12 +1,14 @@
 import { errorMessage } from "../../../../shared/errors";
 import type { CrashEntry } from "../../../../shared/errors/classify";
+import { expiredText, formatDeal } from "../../../../shared/utils/message";
 import { realDiscount } from "../../../../shared/utils/real-discount";
+import { isPriceError, skipReason } from "../../../../shared/utils/rules";
 import { topicsFor } from "../../../../shared/utils/topics";
 import type { SentMessage, TelegramProvider } from "../../../../providers/telegram.provider";
 import type { EgressRepository } from "../../repositories/egress.repository";
 import type { NotificationLogRepository } from "../../repositories/notification-log.repository";
 import type { OffersRepository } from "../../repositories/offers.repository";
-import type { EgressResult, EgressService } from "../egress.service";
+import type { EgressOptions, EgressResult, EgressService } from "../egress.service";
 
 export class EgressServiceImpl implements EgressService {
   constructor(
@@ -18,37 +20,58 @@ export class EgressServiceImpl implements EgressService {
     private readonly report: (entry: CrashEntry) => Promise<void>,
   ) {}
 
-  async run(minDiscountPct: number): Promise<EgressResult> {
+  async run(opts: EgressOptions): Promise<EgressResult> {
+    const r: EgressResult = { candidates: 0, processed: 0, notified: 0, already_notified: 0, below_min_pct: 0,
+                              skipped_rules: 0, fake_discount: 0, expired_edited: 0, crashes: 0 };
     const candidates = await this.egress.candidates();
-    let notified = 0, already = 0, below = 0, fake = 0, crashes = 0;
+    r.candidates = candidates.length;
+    const processed: number[] = [];
 
     for (const c of candidates) {
+      if (r.notified >= opts.maxNotices) break; // el resto va en la siguiente vuelta (el cursor no lo pasa)
+      processed.push(c.id);
       // 1) Descuento de la tienda (contra su «precio antes»).
-      if (c.pct < minDiscountPct) { below++; continue; }
-      // 2) ¿Es una bajada real según el historial? (40 → 80 → 40 no es descuento)
+      if (c.pct < opts.minDiscountPct) { r.below_min_pct++; continue; }
+      // 2) Mismas reglas que el bot: sin comida, accesorios, reacondicionados ni «antes» muy bajo.
+      if (skipReason(c)) { r.skipped_rules++; continue; }
+      // 3) ¿Bajada real según el historial? (40 → 80 → 40 no es descuento)
       const real = realDiscount(c);
-      if (!real.notify) { fake++; continue; }
-      // 3) Idempotencia: primera vez o el precio bajó ≥ 5 % desde el último aviso. Si no gana, no se avisa.
-      if (!(await this.offers.claimNotification(c.id))) { already++; continue; }
+      if (!real.notify) { r.fake_discount++; continue; }
+      // 4) Idempotencia: primera vez o el precio bajó ≥ 5 % desde el último aviso.
+      if (!(await this.offers.claimNotification(c.id))) { r.already_notified++; continue; }
 
-      const topics = topicsFor(Number(c.price), c.pct);
+      const threads = topicsFor(Number(c.price), Number(c.list_price));
+      const text = formatDeal(c, isPriceError(c), { realPct: real.realPct, usual: c.usual_price });
       let ok = true, error: string | null = null, messages: SentMessage[] = [];
       try {
-        messages = await this.telegram.send({ text: `${c.title} — S/ ${c.price} (-${c.pct}%)`, topics });
+        messages = await this.telegram.send({ text, imageUrl: c.image_url, linkUrl: c.url, threads });
       } catch (e) {
-        ok = false; error = errorMessage(e); crashes++;
+        ok = false; error = errorMessage(e); r.crashes++;
         await this.report({ kind: "telegram", message: errorMessage(e, 2000), store: c.store_slug, target: `oferta ${c.id}` });
       }
       await this.log.insert({
-        offerId: c.id, price: c.price, listPrice: c.list_price, pct: c.pct, topics, mode: this.telegram.mode,
-        ok, error, messages, usualPrice: c.usual_price, minPrice: c.min_price, historyDays: c.history_days,
-        realPct: real.realPct, reason: real.reason as Exclude<typeof real.reason, "descuento_falso">,
+        offerId: c.id, price: c.price, listPrice: c.list_price, pct: c.pct, topics: threads.map(String),
+        mode: this.telegram.mode, ok, error, messages, usualPrice: c.usual_price, minPrice: c.min_price,
+        historyDays: c.history_days, realPct: real.realPct,
+        reason: real.reason as Exclude<typeof real.reason, "descuento_falso">, message: text,
       });
-      notified++;
+      r.notified++;
     }
+    await this.egress.advanceCursor(processed);
+    r.processed = processed.length;
 
-    await this.egress.advanceCursor(candidates.map((c) => c.id));
-    return { candidates: candidates.length, notified, already_notified: already, below_min_pct: below,
-             fake_discount: fake, crashes };
+    // 5) Avisos que dejaron de valer: se editan en Telegram («ya no está en oferta»).
+    for (const n of await this.egress.expiredNotices(opts.maxExpiredEdits)) {
+      try {
+        for (const m of n.messages) await this.telegram.edit({ ...m, kind: m.kind ?? "photo" }, expiredText(n.message ?? n.title, n.price, n.in_stock));
+        await this.egress.markExpired(n.log_id);
+        r.expired_edited++;
+      } catch (e) {
+        r.crashes++;
+        await this.report({ kind: "telegram", message: `editar aviso ${n.log_id}: ${errorMessage(e, 1900)}` });
+        await this.egress.markExpired(n.log_id); // no reintentar para siempre (p. ej. mensaje borrado)
+      }
+    }
+    return r;
   }
 }
