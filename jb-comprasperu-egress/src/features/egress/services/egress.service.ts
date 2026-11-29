@@ -15,6 +15,10 @@ export interface EgressOptions {
   /** Tope de avisos por vuelta (Telegram admite ~20 mensajes por minuto en un grupo). Lo que falte va en la siguiente. */
   maxNotices: number;
   maxExpiredEdits: number;
+  /** Cuántas de las mejores ofertas revisar por vuelta. */
+  candidates: number;
+  /** Ventana de ofertas recientes (horas desde que se vieron por última vez). */
+  hours: number;
 }
 
 export interface EgressService {

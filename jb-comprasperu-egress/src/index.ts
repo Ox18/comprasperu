@@ -1,10 +1,10 @@
 /**
- * jb-comprasperu-egress (cada 2 min): toma las ofertas vistas desde su última vuelta, aplica las reglas del bot
- * (≥ 30 %, sin comida/accesorios/reacondicionados), comprueba que sea una bajada real según el historial,
- * «reserva» el aviso (idempotencia en t_offers.notified_*) y lo manda a Telegram con sus temas.
+ * jb-comprasperu-egress (cada minuto): toma las MEJORES ofertas recientes (mayor descuento primero, últimas 12 h), aplica
+ * las reglas del bot de la Mac y la de Christian (bajada real según el historial) y avisa por Telegram sin repetir.
+ * Lo descartado no se vuelve a revisar mientras su precio no cambie (t_offers.egress_checked_price).
  * Después edita los avisos de los últimos 7 días cuya oferta se acabó.
  *
- * SEND_MODE: "dry-run" (por defecto: no llama a Telegram, solo t_notification_log) o "telegram" (al arrancar).
+ * SEND_MODE: "dry-run" (no llama a Telegram, solo t_notification_log) o "telegram".
  */
 import { EgressRepositoryImpl } from "./features/egress/repositories/implements/egress.repository.impl";
 import { JobRunsRepositoryImpl } from "./features/egress/repositories/implements/job-runs.repository.impl";
@@ -23,6 +23,8 @@ export interface Env {
   SEND_MODE: string;
   MIN_DISCOUNT_PCT: string;
   MAX_NOTICES_PER_RUN: string;
+  EGRESS_CANDIDATES?: string; // mejores ofertas a revisar por vuelta
+  EGRESS_HOURS?: string;      // ventana de ofertas recientes
   TELEGRAM_BOT_TOKEN?: string; // secreto
   TELEGRAM_CHAT_ID?: string;   // secreto
 }
@@ -44,7 +46,10 @@ async function run(env: Env) {
       new NotificationLogRepositoryImpl(sql),
       telegramFor(env),
       (entry) => runs.crash(runId, "egress", entry),
-    ).run({ minDiscountPct: intVar(env.MIN_DISCOUNT_PCT, 30), maxNotices: intVar(env.MAX_NOTICES_PER_RUN, 6), maxExpiredEdits: 5 }));
+    ).run({
+      minDiscountPct: intVar(env.MIN_DISCOUNT_PCT, 30), maxNotices: intVar(env.MAX_NOTICES_PER_RUN, 6), maxExpiredEdits: 5,
+      candidates: intVar(env.EGRESS_CANDIDATES, 40), hours: intVar(env.EGRESS_HOURS, 12),
+    }));
   } finally {
     await sql.end({ timeout: 5 });
   }

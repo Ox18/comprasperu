@@ -23,25 +23,26 @@ export class EgressServiceImpl implements EgressService {
   async run(opts: EgressOptions): Promise<EgressResult> {
     const r: EgressResult = { candidates: 0, processed: 0, notified: 0, already_notified: 0, below_min_pct: 0,
                               skipped_rules: 0, fake_discount: 0, expired_edited: 0, crashes: 0 };
-    const candidates = await this.egress.candidates();
+    const candidates = await this.egress.candidates(opts.minDiscountPct, opts.candidates, opts.hours);
     r.candidates = candidates.length;
     const processed: number[] = [];
+    const checked: number[] = []; // descartadas: no se revisan otra vez mientras su precio no cambie
 
     for (const c of candidates) {
-      if (r.notified >= opts.maxNotices) break; // el resto va en la siguiente vuelta (el cursor no lo pasa)
+      if (r.notified >= opts.maxNotices) break; // el resto va en la siguiente vuelta (siguen siendo candidatas)
       processed.push(c.id);
       // 1) Descuento de la tienda (contra su «precio antes»).
-      if (c.pct < opts.minDiscountPct) { r.below_min_pct++; continue; }
+      if (c.pct < opts.minDiscountPct) { r.below_min_pct++; checked.push(c.id); continue; }
       // 2) Mismas reglas que el bot: sin comida, accesorios, reacondicionados ni «antes» muy bajo.
-      if (skipReason(c)) { r.skipped_rules++; continue; }
+      if (skipReason(c)) { r.skipped_rules++; checked.push(c.id); continue; }
       // 3) ¿Bajada real según el historial? (40 → 80 → 40 no es descuento)
       const real = realDiscount(c);
-      if (!real.notify) { r.fake_discount++; continue; }
+      if (!real.notify) { r.fake_discount++; checked.push(c.id); continue; }
       // 4) Idempotencia: primera vez o el precio bajó ≥ 5 % desde el último aviso.
       //    En modo prueba solo se consulta: marcar la oferta haría que el envío real de después no la avise.
       const dryRun = this.telegram.mode === "dry-run";
       const claim = dryRun ? await this.offers.wouldNotify(c.id) : await this.offers.claimNotification(c.id);
-      if (!claim.ok) { r.already_notified++; continue; }
+      if (!claim.ok) { r.already_notified++; checked.push(c.id); continue; }
 
       const threads = topicsFor(Number(c.price), Number(c.list_price));
       const text = formatDeal(c, isPriceError(c), { realPct: real.realPct, usual: c.usual_price, previous: claim.previous });
@@ -60,7 +61,7 @@ export class EgressServiceImpl implements EgressService {
       });
       r.notified++;
     }
-    await this.egress.advanceCursor(processed);
+    if (this.telegram.mode !== "dry-run") await this.egress.markChecked(checked); // en prueba no se marca nada
     r.processed = processed.length;
 
     // 5) Avisos que dejaron de valer: se editan en Telegram («ya no está en oferta»).
