@@ -1,0 +1,13 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "se-business-comprasperu-offers",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-09-23",
+  "vars": {
+    "STORES_RENDER_URL": "http://127.0.0.1:8031",
+    "STORES_MAC_URL": "http://127.0.0.1:8032",
+    // Tiendas que bloquean servidores: van a la Mac por Cloudflare Tunnel.
+    "MAC_STORES": "ripley,falabella"
+  }
+  // Secretos (wrangler secret put): STORES_MAC_KEY (clave del túnel) y OFFERS_API_KEY (la que usan los jobs).
+}
