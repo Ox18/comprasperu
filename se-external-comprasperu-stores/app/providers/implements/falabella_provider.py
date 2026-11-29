@@ -1,4 +1,4 @@
-"""Falabella y Tottus (misma plataforma). Los listados van siempre por categoría (o búsqueda) y el dato viene en
+"""Falabella, Tottus y Sodimac (misma plataforma). Los listados van siempre por categoría (o búsqueda) y el dato viene en
 __NEXT_DATA__. Se lee con el curl del sistema (a httpx le responden 403).
 
 Orden de la tienda (sortBy):
@@ -29,6 +29,10 @@ SORT = {
     Filter.descuento: "_score,desc",
 }
 EVENT = "f.derived.variant.activeEvent=true"
+# Diferencias por tienda (Sodimac revisado 2026-11-29: su búsqueda es /buscar y su evento lleva el código de tienda).
+_EVENT_BY_STORE = {"sodimac": "f.derived.variant.activeEvent_SO_COM=true"}
+_SEARCH_BY_STORE = {"sodimac": "buscar"}
+_ARTICULO = {"tottus", "sodimac"}  # ficha en /articulo/<id>; Falabella usa /product/<id>
 _NEXT_DATA = re.compile(r'<script id="__NEXT_DATA__"[^>]*>(.*?)</script>', re.S)
 
 
@@ -53,7 +57,7 @@ class FalabellaProvider:
         """Acepta una ruta de categoría («/falabella-pe/category/cat123/Nombre») o un texto de búsqueda."""
         if category.startswith("/"):
             return category
-        return f"{self.store.site_prefix}/search?Ntt={quote(category)}"
+        return f"{self.store.site_prefix}/{_SEARCH_BY_STORE.get(self.store.slug, 'search')}?Ntt={quote(category)}"
 
     async def offers(self, store: str, filter: Filter, limit: int, page: int,
                      category: str | None = None) -> list[StoreItem]:
@@ -64,7 +68,7 @@ class FalabellaProvider:
         params = f"sortBy={quote(SORT[filter], safe='')}&page={page}"
         items: list[StoreItem] = []
         if filter is Filter.descuento:
-            items = await self._read(f"{path}{sep}{params}&{EVENT}", category)
+            items = await self._read(f"{path}{sep}{params}&{_EVENT_BY_STORE.get(self.store.slug, EVENT)}", category)
         if not items:
             items = await self._read(f"{path}{sep}{params}", category)
         if filter is Filter.descuento:
@@ -72,7 +76,7 @@ class FalabellaProvider:
         return items[:limit]
 
     async def product(self, store: str, external_id: str, url: str | None = None) -> StoreItem | None:
-        kind = "articulo" if self.store.slug == "tottus" else "product"
+        kind = "articulo" if self.store.slug in _ARTICULO else "product"
         html = await curl_get(f"{self.store.base_url}{self.store.site_prefix}/{kind}/{quote(external_id)}")
         pd = _next_data(html).get("props", {}).get("pageProps", {}).get("productData") or {}
         if not pd:

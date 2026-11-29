@@ -8,7 +8,7 @@ from dataclasses import dataclass
 class StoreConfig:
     slug: str
     name: str
-    platform: str          # vtex | falabella | ripley | shopify | html
+    platform: str          # vtex | falabella | ripley | shopify | html | cord | algolia | puma | implementos
     base_url: str
     default_category: str = "otros"
     site_prefix: str = ""  # Falabella y Tottus: «/falabella-pe», «/tottus-pe»
@@ -19,6 +19,8 @@ class StoreConfig:
 STORES: dict[str, StoreConfig] = {s.slug: s for s in [
     StoreConfig("plazavea", "Plaza Vea", "vtex", "https://www.plazavea.com.pe", "alimentos"),
     StoreConfig("wong", "Wong", "vtex", "https://www.wong.pe", "alimentos"),
+    # Vivanda dejó VTEX por la plataforma «cord» de Intercorp (2026-11-29): va por categoría o colección.
+    StoreConfig("vivanda", "Vivanda", "cord", "https://www.vivanda.com.pe", "alimentos", needs_category=True),
     StoreConfig("metro", "Metro", "vtex", "https://www.metro.pe", "alimentos"),
     StoreConfig("promart", "Promart", "vtex", "https://www.promart.pe", "construccion"),
     StoreConfig("oechsle", "Oechsle", "vtex", "https://www.oechsle.pe"),
@@ -31,6 +33,7 @@ STORES: dict[str, StoreConfig] = {s.slug: s for s in [
     # Falabella bloquea servidores: va en la Mac (rol mac). Tottus usa la misma plataforma.
     StoreConfig("falabella", "Falabella", "falabella", "https://www.falabella.com.pe", "otros", "/falabella-pe", True),
     StoreConfig("tottus", "Tottus", "falabella", "https://www.tottus.com.pe", "alimentos", "/tottus-pe", True),
+    StoreConfig("sodimac", "Sodimac", "falabella", "https://www.sodimac.com.pe", "construccion", "/sodimac-pe", True),
     # Ripley bloquea servidores: va en la Mac. Solo entrega la página 1 de cada categoría (48 productos).
     StoreConfig("ripley", "Ripley", "ripley", "https://simple.ripley.com.pe", "otros", "", True),
     # Shopify: catálogo completo en /products.json (250 por página).
@@ -46,4 +49,13 @@ STORES: dict[str, StoreConfig] = {s.slug: s for s in [
     StoreConfig("coliseum", "Coliseum", "html", "https://www.coliseum.com.pe", "calzado"),
     StoreConfig("newbalance", "New Balance", "html", "https://newbalance.com.pe", "calzado", brand="New Balance"),
     StoreConfig("converse", "Converse", "html", "https://www.converse.com.pe", "calzado", brand="Converse"),
+    StoreConfig("thenorthface", "The North Face", "html", "https://www.thenorthface.com.pe", "moda", brand="The North Face"),
+    StoreConfig("guess", "Guess", "html", "https://www.guess.com.pe", "moda", brand="Guess"),
+    StoreConfig("efe", "Tiendas EFE", "html", "https://www.efe.com.pe", "tecnologia"),
+    StoreConfig("curacao", "La Curacao", "html", "https://www.lacuracao.pe", "tecnologia"),
+    # Recuperadas el 2026-11-29 (ver docs/arquitectura.md).
+    StoreConfig("inkafarma", "Inkafarma", "algolia", "https://inkafarma.pe", "salud"),
+    StoreConfig("mifarma", "Mifarma", "algolia", "https://www.mifarma.com.pe", "salud"),
+    StoreConfig("puma", "Puma", "puma", "https://pe.puma.com", "calzado", brand="Puma"),
+    StoreConfig("implementos", "Implementos", "implementos", "https://www.implementos.com.pe", "herramientas"),
 ]}
