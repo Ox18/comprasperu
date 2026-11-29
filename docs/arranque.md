@@ -12,6 +12,7 @@ en este orden. Cada paso se puede verificar antes de seguir y tiene vuelta atrá
   `STORES_RENDER_KEY`, `STORES_MAC_KEY`, `OFFERS_API_KEY` (por ejemplo `openssl rand -hex 32`).
 
 ## 1. API de tiendas en Render (`se-external-comprasperu-stores`, rol render)
+**Hecho el 2026-11-29**: servicio `srv-dc645717lnhs73dv2ga0`, creado con la API de Render y `CAPTURE_KEY` ya puesta.
 1. Render → New → Blueprint → este repo (`render.yaml`). En el panel, `CAPTURE_KEY` = `STORES_RENDER_KEY`.
 2. Manual Deploy. Verificar: `curl https://se-external-comprasperu-stores.onrender.com/health`.
 
