@@ -37,7 +37,7 @@ class VtexProvider:
         params = {"O": ORDER[filter], "_from": start, "_to": min(start + size, MAX_FROM) - 1}
         return await self._search(params)
 
-    async def product(self, store: str, external_id: str) -> StoreItem | None:
+    async def product(self, store: str, external_id: str, url: str | None = None) -> StoreItem | None:
         items = await self._search({"fq": f"productId:{external_id}"})
         return items[0] if items else None
 

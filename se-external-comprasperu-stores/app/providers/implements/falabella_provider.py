@@ -71,7 +71,7 @@ class FalabellaProvider:
             items.sort(key=_discount, reverse=True)
         return items[:limit]
 
-    async def product(self, store: str, external_id: str) -> StoreItem | None:
+    async def product(self, store: str, external_id: str, url: str | None = None) -> StoreItem | None:
         kind = "articulo" if self.store.slug == "tottus" else "product"
         html = await curl_get(f"{self.store.base_url}{self.store.site_prefix}/{kind}/{quote(external_id)}")
         pd = _next_data(html).get("props", {}).get("pageProps", {}).get("productData") or {}

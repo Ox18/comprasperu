@@ -30,4 +30,6 @@ STORES: dict[str, StoreConfig] = {s.slug: s for s in [
     # Falabella bloquea servidores: va en la Mac (rol mac). Tottus usa la misma plataforma.
     StoreConfig("falabella", "Falabella", "falabella", "https://www.falabella.com.pe", "otros", "/falabella-pe", True),
     StoreConfig("tottus", "Tottus", "falabella", "https://www.tottus.com.pe", "alimentos", "/tottus-pe", True),
+    # Ripley bloquea servidores: va en la Mac. Solo entrega la página 1 de cada categoría (48 productos).
+    StoreConfig("ripley", "Ripley", "ripley", "https://simple.ripley.com.pe", "otros", "", True),
 ]}
