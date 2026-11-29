@@ -1,5 +1,6 @@
 import type { Sql } from "../../../../shared/db/client";
 import type { Candidate, ExpiredNotice } from "../../../../shared/types";
+import { MIN_NORMAL_LIST_PRICE } from "../../../../shared/utils/rules";
 import type { EgressRepository } from "../egress.repository";
 
 /** Las mejores ofertas recientes primero (mayor descuento de la tienda), no por orden de llegada. Lo ya avisado (salvo
@@ -12,7 +13,12 @@ export class EgressRepositoryImpl implements EgressRepository {
     return this.sql<Candidate[]>`
       with best as (
         select o.id from sch_core.t_offers o
+          join sch_core.t_products bp on bp.id = o.product_id
+          left join sch_core.t_categories bc on bc.slug = bp.category_slug
          where o.last_seen > now() - make_interval(hours => ${hours})
+           -- Reglas del bot que se pueden ver en la base (las demás, en shared/utils/rules.ts):
+           and o.list_price >= ${MIN_NORMAL_LIST_PRICE}
+           and coalesce(bc.family, '') not in ('comida', 'supermercado')
            and o.in_stock and o.price > 0 and o.list_price > o.price
            and o.price <= o.list_price * ${maxRatio}
            and (o.notified_at is null or o.price <= o.notified_price * 0.95)

@@ -34,11 +34,22 @@ export class OffersRepositoryImpl implements OffersRepository {
   async claimNotification(offerId: number): Promise<Claim> {
     // Una sola sentencia: el precio avisado antes se lee en el mismo instante en que se reserva el aviso.
     const rows = await this.sql.unsafe(`
-      with prev as (${PREVIOUS(offerId)})
+      with prev as (${PREVIOUS(offerId)}),
+           mine as (select notified_at, notified_price from sch_core.t_offers where id = ${Number(offerId)})
       update sch_core.t_offers o set notified_at = now(), notified_price = o.price
        where ${CONDITION(offerId)}
-      returning o.id, (select min from prev) as previous`);
-    return rows.length ? { ok: true, previous: (rows[0].previous as string | null) ?? null } : { ok: false, previous: null };
+      returning o.id, (select min from prev) as previous,
+                (select notified_at from mine) as prev_at, (select notified_price from mine) as prev_price`);
+    return rows.length
+      ? { ok: true, previous: (rows[0].previous as string | null) ?? null,
+          undo: { at: (rows[0].prev_at as Date | null) ?? null, price: (rows[0].prev_price as string | null) ?? null } }
+      : { ok: false, previous: null };
+  }
+
+  async releaseClaim(offerId: number, undo: { at: Date | null; price: string | null }): Promise<void> {
+    // El aviso no salió (p. ej. Telegram pidió esperar): la oferta vuelve a como estaba y se intenta en la siguiente vuelta.
+    await this.sql`update sch_core.t_offers set notified_at = ${undo.at}, notified_price = ${undo.price}
+                    where id = ${offerId}`;
   }
 
   async wouldNotify(offerId: number): Promise<Claim> {

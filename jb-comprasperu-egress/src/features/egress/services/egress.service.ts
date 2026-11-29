@@ -8,12 +8,14 @@ export interface EgressResult {
   fake_discount: number;
   expired_edited: number;
   crashes: number;
+  /** Avisos que Telegram no dejó salir: se devolvió la reserva y van en la siguiente vuelta. */
+  released: number;
 }
 
 export interface EgressOptions {
   minDiscountPct: number;
-  /** Tope de avisos por vuelta (Telegram admite ~20 mensajes por minuto en un grupo). Lo que falte va en la siguiente. */
-  maxNotices: number;
+  /** Tope de MENSAJES por vuelta (Telegram admite ~20 por minuto en un grupo; cada aviso usa 1 a 3). */
+  maxMessages: number;
   maxExpiredEdits: number;
   /** Cuántas de las mejores ofertas revisar por vuelta. */
   candidates: number;
