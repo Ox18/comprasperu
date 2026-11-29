@@ -1,4 +1,5 @@
 import { errorMessage } from "../../../../shared/errors";
+import type { CrashEntry } from "../../../../shared/errors/classify";
 import { topicsFor } from "../../../../shared/utils/topics";
 import type { TelegramProvider } from "../../../../providers/telegram.provider";
 import type { EgressRepository } from "../../repositories/egress.repository";
@@ -12,11 +13,13 @@ export class EgressServiceImpl implements EgressService {
     private readonly offers: OffersRepository,
     private readonly log: NotificationLogRepository,
     private readonly telegram: TelegramProvider,
+    /** Guarda cada falla en t_crash_log. */
+    private readonly report: (entry: CrashEntry) => Promise<void>,
   ) {}
 
   async run(minDiscountPct: number): Promise<EgressResult> {
     const candidates = await this.egress.candidates();
-    let notified = 0, already = 0, below = 0;
+    let notified = 0, already = 0, below = 0, crashes = 0;
 
     for (const c of candidates) {
       if (c.pct < minDiscountPct) { below++; continue; }
@@ -28,7 +31,8 @@ export class EgressServiceImpl implements EgressService {
       try {
         await this.telegram.send({ text: `${c.title} — S/ ${c.price} (-${c.pct}%)`, topics });
       } catch (e) {
-        ok = false; error = errorMessage(e);
+        ok = false; error = errorMessage(e); crashes++;
+        await this.report({ kind: "telegram", message: errorMessage(e, 2000), store: c.store_slug, target: `oferta ${c.id}` });
       }
       await this.log.insert({ offerId: c.id, price: c.price, listPrice: c.list_price, pct: c.pct, topics,
                               mode: this.telegram.mode, ok, error });
@@ -36,6 +40,6 @@ export class EgressServiceImpl implements EgressService {
     }
 
     await this.egress.advanceCursor(candidates.map((c) => c.id));
-    return { candidates: candidates.length, notified, already_notified: already, below_min_pct: below };
+    return { candidates: candidates.length, notified, already_notified: already, below_min_pct: below, crashes };
   }
 }

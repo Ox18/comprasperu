@@ -3,12 +3,13 @@
  * capture_offers(): producto, oferta e historial si cambió.
  */
 import { CaptureTargetsRepositoryImpl } from "./features/ingress/repositories/implements/capture-targets.repository.impl";
-import { JobStateRepositoryImpl } from "./features/ingress/repositories/implements/job-state.repository.impl";
+import { JobRunsRepositoryImpl } from "./features/ingress/repositories/implements/job-runs.repository.impl";
 import { OffersRepositoryImpl } from "./features/ingress/repositories/implements/offers.repository.impl";
 import { IngressServiceImpl } from "./features/ingress/services/implements/ingress.service.impl";
 import { StoresProviderApi } from "./providers/api/stores.provider.api";
 import { createDb } from "./shared/db/client";
 import { intVar } from "./shared/utils/env";
+import { runJob } from "./shared/utils/run-job";
 
 export interface Env {
   HYPERDRIVE: Hyperdrive;
@@ -20,17 +21,14 @@ export interface Env {
 
 async function run(env: Env) {
   const sql = createDb(env.HYPERDRIVE);
+  const runs = new JobRunsRepositoryImpl(sql);
   try {
-    const started = Date.now();
-    const service = new IngressServiceImpl(
+    await runJob("ingress", runs, (runId) => new IngressServiceImpl(
       new CaptureTargetsRepositoryImpl(sql),
       new OffersRepositoryImpl(sql),
       new StoresProviderApi({ renderUrl: env.RENDER_API_URL, macUrl: env.MAC_API_URL, macKey: env.MAC_API_KEY }),
-    );
-    const result = await service.run(intVar(env.INGRESS_TARGETS_PER_RUN, 2));
-    const summary = { job: "ingress", ms: Date.now() - started, ...result };
-    await new JobStateRepositoryImpl(sql).saveResult("ingress", summary);
-    console.log(JSON.stringify(summary));
+      (entry) => runs.crash(runId, "ingress", entry),
+    ).run(intVar(env.INGRESS_TARGETS_PER_RUN, 2)));
   } finally {
     await sql.end({ timeout: 5 });
   }
@@ -38,7 +36,8 @@ async function run(env: Env) {
 
 export default {
   async scheduled(_event: ScheduledController, env: Env, ctx: ExecutionContext) {
-    ctx.waitUntil(run(env));
+    // Cualquier caída ya quedó en t_job_runs / t_crash_log (o en los logs si la base no respondía).
+    ctx.waitUntil(run(env).catch(() => undefined));
   },
   async fetch() {
     return new Response("jb-comprasperu-ingress: solo corre por cron\n", { status: 404 });

@@ -9,7 +9,30 @@ Base de datos de Compras Perú en Supabase (PostgreSQL), versionada con Liquibas
 | `sql/001-tablas-base.sql` | `t_stores`, `t_categories`, `t_products`, `t_offers`, `t_price_points`, `t_alerts`, `t_comparisons`, `t_comparison_matches`, `t_external_*` |
 | `sql/002-tiendas-y-categorias.sql` | Tiendas y categorías (no duplica si ya existen) |
 | `sql/003-jobs-e-idempotencia.sql` | `t_offers.notified_at/notified_price`, `t_capture_targets`, `t_job_state`, `t_notification_log` |
-| `sql/004-funciones.sql` | `sch_core.capture_offers()` y `sch_core.refresh_product_summary()`: guardan lo capturado y el historial solo si cambió |
+| `sql/004-funciones.sql` | `sch_core.capture_offers()` y `sch_core.refresh_product_summary()`: guardan lo capturado y el historial por intervalos |
+| `sql/005-historial-intervalos-y-crash-log.sql` | Historial por intervalos (`valid_from` / `last_seen_on`), `t_job_runs`, `t_crash_log` y `purge_job_logs()` |
+
+## Historial por intervalos (`t_price_points`)
+
+Una fila por precio mientras no cambie: `valid_from` = primer día visto, `last_seen_on` = último día confirmado.
+- Mismo precio → solo se mueve `last_seen_on`.
+- Precio distinto otro día → fila nueva desde hoy.
+- Varios precios el mismo día → queda el más bajo.
+- Días entre `last_seen_on` y el siguiente `valid_from` = no se vio (no se inventa nada).
+
+## Fallas (`t_job_runs`, `t_crash_log`)
+
+- `t_job_runs`: una fila por vuelta de cada job, aunque se caiga (`running` → `ok` / `parcial` / `error`).
+- `t_crash_log`: cada falla con su tipo: `tienda_caida`, `bloqueo`, `mac_apagada`, `timeout`, `datos_invalidos`,
+  `bd`, `telegram`, `crash` (el job entero se cayó), `otro`.
+- Si la base misma no responde, no hay dónde guardar: queda en los logs de Cloudflare.
+- `jb-comprasperu-watch` borra lo de más de 30 días (`purge_job_logs`).
+
+```sql
+-- ¿Qué falló hoy?
+select job, store_slug, kind, count(*) from sch_core.t_crash_log
+ where created_at > now() - interval '1 day' group by 1, 2, 3 order by 4 desc;
+```
 
 Reglas: un cambio = un archivo nuevo (nunca editar uno ya aplicado, salvo las funciones, que tienen
 `runOnChange`). Nada se crea a mano en Supabase.
