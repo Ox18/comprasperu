@@ -1,15 +1,16 @@
 --liquibase formatted sql
 
---changeset compras:004-capture-offers splitStatements:false runOnChange:true
+--changeset comprasperu:004-capture-offers splitStatements:false runOnChange:true
 --comment: Guarda lo que trae ingress/watcher en una sola llamada: producto, oferta, historial (solo si cambió) y resumen.
 --  Es la misma regla que app/ingest.py (save + refresh_summary), pero dentro de la base: así los jobs de
 --  Cloudflare solo mandan JSON y no repiten la lógica. Es idempotente: llamarla dos veces con lo mismo no
 --  agrega filas de historial.
 --  p_items: [{external_id, title, url, image_url, price, list_price, card_price, card_name, card_prices,
 --             in_stock, key, brand, category}]
-CREATE OR REPLACE FUNCTION public.capture_offers(p_store text, p_items jsonb)
+CREATE OR REPLACE FUNCTION sch_core.capture_offers(p_store text, p_items jsonb)
 RETURNS jsonb
 LANGUAGE plpgsql
+SET search_path = sch_core, pg_temp
 AS $$
 DECLARE
     it          jsonb;
@@ -36,14 +37,14 @@ BEGIN
         v_card  := nullif(it->>'card_price', '')::numeric;
         v_cards := CASE WHEN jsonb_typeof(it->'card_prices') = 'object' THEN it->'card_prices' END;
 
-        INSERT INTO products (key, title, brand, category_slug, image_url, offers_count, created_at, updated_at)
+        INSERT INTO sch_core.t_products (key, title, brand, category_slug, image_url, offers_count, created_at, updated_at)
         VALUES (left(it->>'key', 200), left(it->>'title', 300), left(coalesce(it->>'brand', ''), 80),
-                (SELECT slug FROM categories WHERE slug = it->>'category'),
+                (SELECT slug FROM sch_core.t_categories WHERE slug = it->>'category'),
                 coalesce(it->>'image_url', ''), 0, now(), now())
         ON CONFLICT (key) DO UPDATE SET updated_at = now()
         RETURNING id INTO v_product;
 
-        INSERT INTO offers (product_id, store_slug, external_id, title, url, image_url, price, list_price,
+        INSERT INTO sch_core.t_offers (product_id, store_slug, external_id, title, url, image_url, price, list_price,
                             card_price, card_name, card_prices, in_stock, first_seen, last_seen)
         VALUES (v_product, p_store, left(it->>'external_id', 200), left(it->>'title', 300), it->>'url',
                 coalesce(it->>'image_url', ''), v_price, v_list, v_card, left(it->>'card_name', 40), v_cards,
@@ -57,13 +58,13 @@ BEGIN
 
         -- Historial solo cuando cambia algo (precio, «antes», tarjeta o cualquier tarjeta).
         SELECT price, list_price, card_price, card_prices INTO v_last
-          FROM price_points WHERE offer_id = v_offer ORDER BY day DESC LIMIT 1;
+          FROM sch_core.t_price_points WHERE offer_id = v_offer ORDER BY day DESC LIMIT 1;
         IF NOT FOUND
            OR v_last.price IS DISTINCT FROM v_price
            OR v_last.list_price IS DISTINCT FROM v_list
            OR v_last.card_price IS DISTINCT FROM v_card
            OR (v_last.card_prices IS NOT NULL AND v_last.card_prices IS DISTINCT FROM v_cards) THEN
-            INSERT INTO price_points (offer_id, day, price, list_price, card_price, card_prices)
+            INSERT INTO sch_core.t_price_points (offer_id, day, price, list_price, card_price, card_prices)
             VALUES (v_offer, v_today, v_price, v_list, v_card, v_cards)
             ON CONFLICT ON CONSTRAINT uq_price_point_day DO UPDATE SET
                 price = EXCLUDED.price, list_price = EXCLUDED.list_price,
@@ -77,20 +78,21 @@ BEGIN
         END IF;
     END LOOP;
 
-    PERFORM public.refresh_product_summary(p) FROM unnest(v_products) AS p;
+    PERFORM sch_core.refresh_product_summary(p) FROM unnest(v_products) AS p;
 
     RETURN jsonb_build_object('received', jsonb_array_length(coalesce(p_items, '[]'::jsonb)),
                               'saved', v_saved, 'skipped', v_skipped, 'new_points', v_points,
                               'products', coalesce(array_length(v_products, 1), 0));
 END;
 $$;
---rollback DROP FUNCTION IF EXISTS public.capture_offers(text, jsonb);
+--rollback DROP FUNCTION IF EXISTS sch_core.capture_offers(text, jsonb);
 
---changeset compras:004-refresh-product-summary splitStatements:false runOnChange:true
+--changeset comprasperu:004-refresh-product-summary splitStatements:false runOnChange:true
 --comment: Mejor precio, tienda, descuento, N tiendas y variación contra ayer (igual que refresh_summary en Python).
-CREATE OR REPLACE FUNCTION public.refresh_product_summary(p_product integer)
+CREATE OR REPLACE FUNCTION sch_core.refresh_product_summary(p_product integer)
 RETURNS void
 LANGUAGE plpgsql
+SET search_path = sch_core, pg_temp
 AS $$
 DECLARE
     v_today date := (now() AT TIME ZONE 'America/Lima')::date;
@@ -98,11 +100,11 @@ DECLARE
     v_prev  numeric;
 BEGIN
     SELECT o.price, o.list_price, o.store_slug, o.image_url INTO v_best
-      FROM offers o WHERE o.product_id = p_product AND o.in_stock AND o.price > 0
+      FROM sch_core.t_offers o WHERE o.product_id = p_product AND o.in_stock AND o.price > 0
      ORDER BY o.price LIMIT 1;
 
     IF NOT FOUND THEN
-        UPDATE products SET offers_count = 0, best_price = NULL, best_store_slug = NULL,
+        UPDATE sch_core.t_products SET offers_count = 0, best_price = NULL, best_store_slug = NULL,
                             best_discount_pct = NULL, updated_at = now()
          WHERE id = p_product;
         RETURN;
@@ -111,13 +113,13 @@ BEGIN
     -- Mejor precio de ayer: último precio guardado hasta ayer de cada oferta.
     SELECT min(last_price) INTO v_prev FROM (
         SELECT DISTINCT ON (pp.offer_id) pp.price AS last_price
-          FROM price_points pp JOIN offers o ON o.id = pp.offer_id
+          FROM sch_core.t_price_points pp JOIN sch_core.t_offers o ON o.id = pp.offer_id
          WHERE o.product_id = p_product AND pp.day < v_today
          ORDER BY pp.offer_id, pp.day DESC) s
      WHERE last_price > 0;
 
-    UPDATE products SET
-        offers_count = (SELECT count(DISTINCT store_slug) FROM offers
+    UPDATE sch_core.t_products SET
+        offers_count = (SELECT count(DISTINCT store_slug) FROM sch_core.t_offers
                          WHERE product_id = p_product AND in_stock AND price > 0),
         best_price = v_best.price,
         best_store_slug = v_best.store_slug,
@@ -129,4 +131,4 @@ BEGIN
      WHERE id = p_product;
 END;
 $$;
---rollback DROP FUNCTION IF EXISTS public.refresh_product_summary(integer);
+--rollback DROP FUNCTION IF EXISTS sch_core.refresh_product_summary(integer);

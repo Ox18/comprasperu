@@ -1,35 +1,28 @@
-# Base de datos (Liquibase)
+# db-core-comprasperu
 
-Los cambios de la base viven en `sql/`, en SQL normal con cabecera de Liquibase. Se aplican en orden.
+Base de datos de Compras Perú en Supabase (PostgreSQL), versionada con Liquibase. Todo vive en el schema
+**`sch_core`** y las tablas usan el prefijo **`t_`**. `public` queda con lo antiguo del comparador.
 
 | Archivo | Qué hace |
 |---|---|
-| `001-esquema-base.sql` | Esquema que ya existía al 2026-11-27 |
-| `002-tiendas-y-categorias.sql` | Tiendas y categorías (no duplica si ya existen) |
-| `003-jobs-e-idempotencia.sql` | `offers.notified_at/notified_price`, `capture_targets`, `job_state`, `notification_log` |
-| `004-funcion-capture-offers.sql` | `capture_offers()` y `refresh_product_summary()`: guardan lo capturado y el historial solo si cambió |
+| `sql/000-schema.sql` | Crea `sch_core` |
+| `sql/001-tablas-base.sql` | `t_stores`, `t_categories`, `t_products`, `t_offers`, `t_price_points`, `t_alerts`, `t_comparisons`, `t_comparison_matches`, `t_external_*` |
+| `sql/002-tiendas-y-categorias.sql` | Tiendas y categorías (no duplica si ya existen) |
+| `sql/003-jobs-e-idempotencia.sql` | `t_offers.notified_at/notified_price`, `t_capture_targets`, `t_job_state`, `t_notification_log` |
+| `sql/004-funciones.sql` | `sch_core.capture_offers()` y `sch_core.refresh_product_summary()`: guardan lo capturado y el historial solo si cambió |
 
-## Base nueva (ej. local de prueba)
+Reglas: un cambio = un archivo nuevo (nunca editar uno ya aplicado, salvo las funciones, que tienen
+`runOnChange`). Nada se crea a mano en Supabase.
+
+## Pipeline (`.github/workflows/db-core-comprasperu.yml`)
+
+- **Pull request a `master`:** prueba los cambios en un PostgreSQL vacío (dos veces) y `capture_offers`.
+- **Push a `master`:** los aplica en Supabase. Usa el secreto `SUPABASE_POOLER_URL` (pooler en modo sesión,
+  puerto 5432: GitHub no tiene IPv6 y la conexión directa de Supabase solo responde por IPv6).
+
+## Local
+
 ```
-liquibase --changelog-file=changelog.yaml --url=jdbc:postgresql://localhost:5432/compras_poc \
+liquibase --changelog-file=changelog.yaml --url=jdbc:postgresql://localhost:5432/db_comprasperu \
   --username=pgadmin --password=*** update
 ```
-
-## Base que ya existe (core_compras_dev, Supabase)
-El esquema base ya está creado: se marca 001 como aplicado y luego se aplica el resto.
-```
-liquibase ... mark-next-changeset-ran   # solo la primera vez: registra 001 sin ejecutarlo
-liquibase ... update
-```
-Con Supabase usar la **conexión directa** (puerto 5432), no el pooler.
-
-Mientras se use Liquibase, la API no debería crear tablas sola (`create_all` en `app/main.py`): pendiente de quitar.
-
-## POC de jobs (local)
-1. `api-compras` en dos roles (sin base de datos):
-   `CAPTURE_ROLE=render CAPTURE_STORES=oechsle,plazavea,promart uvicorn app.capture_api:app --port 8031`
-   `CAPTURE_ROLE=mac CAPTURE_STORES=ripley CAPTURE_KEY=… uvicorn app.capture_api:app --port 8032`
-2. Jobs: en cada `jb-comprasperu-*/`, con la clave en `.dev.vars` (`MAC_API_KEY=…`):
-   `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE=postgres://…/compras_poc npx wrangler dev --test-scheduled`
-3. Disparar: `curl "http://127.0.0.1:8787/__scheduled?cron=*+*+*+*+*"` (ingress), `cron=*/2+*+*+*+*` (egress),
-   `cron=0+11+*+*+*` (watcher). En el POC egress no llama a Telegram (`SEND_MODE=dry-run`).

@@ -1,0 +1,89 @@
+# db-core-comprasperu: aplica los cambios de Liquibase.
+#  - Pull request a master: los prueba en un PostgreSQL vacío (dos veces: la 2.ª no debe hacer nada).
+#  - Push a master: los aplica en Supabase (schema sch_core).
+# Secreto necesario: SUPABASE_POOLER_URL (postgresql://usuario:clave@host:5432/postgres, pooler en modo sesión,
+# porque GitHub no tiene IPv6 y la conexión directa de Supabase solo responde por IPv6).
+name: db-core-comprasperu
+
+on:
+  pull_request:
+    branches: [master]
+    paths: ["db-core-comprasperu/**", ".github/workflows/db-core-comprasperu.yml"]
+  push:
+    branches: [master]
+    paths: ["db-core-comprasperu/**", ".github/workflows/db-core-comprasperu.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: db-core-comprasperu
+  cancel-in-progress: false
+
+env:
+  LIQUIBASE_IMAGE: liquibase/liquibase:4.33.0
+
+jobs:
+  probar:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: db_comprasperu
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U test" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Liquibase update (1.ª vez)
+        run: |
+          docker run --rm --network host -v "$PWD/db-core-comprasperu:/liquibase/changelog" $LIQUIBASE_IMAGE \
+            --changelog-file=changelog.yaml --search-path=/liquibase/changelog \
+            --url=jdbc:postgresql://localhost:5432/db_comprasperu --username=test --password=test update
+      - name: Liquibase update (2.ª vez, no debe aplicar nada)
+        run: |
+          docker run --rm --network host -v "$PWD/db-core-comprasperu:/liquibase/changelog" $LIQUIBASE_IMAGE \
+            --changelog-file=changelog.yaml --search-path=/liquibase/changelog \
+            --url=jdbc:postgresql://localhost:5432/db_comprasperu --username=test --password=test update
+      - name: Prueba de capture_offers
+        env:
+          PGPASSWORD: test
+        run: |
+          q() { psql -h localhost -U test -d db_comprasperu -tAc "$1"; }
+          I='[{"external_id":"T1","title":"Prueba","url":"https://x/t1","price":100,"list_price":200,"key":"prueba"}]'
+          q "select sch_core.capture_offers('tottus', '$I'::jsonb)"
+          q "select sch_core.capture_offers('tottus', '$I'::jsonb)"
+          test "$(q 'select count(*) from sch_core.t_price_points')" = "1"
+
+  desplegar:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    environment: supabase
+    steps:
+      - uses: actions/checkout@v4
+      - name: Datos de conexión (sin mostrar la clave)
+        env:
+          DB_URL: ${{ secrets.SUPABASE_POOLER_URL }}
+        run: |
+          test -n "$DB_URL" || { echo "Falta el secreto SUPABASE_POOLER_URL"; exit 1; }
+          python3 - <<'PY' >> "$GITHUB_ENV"
+          import os, urllib.parse as u
+          p = u.urlsplit(os.environ["DB_URL"])
+          pw = u.unquote(p.password or "")
+          print(f"::add-mask::{pw}")
+          print(f"LB_URL=jdbc:postgresql://{p.hostname}:{p.port or 5432}{p.path or '/postgres'}?sslmode=require")
+          print(f"LB_USER={u.unquote(p.username or '')}")
+          print(f"LB_PASSWORD={pw}")
+          PY
+      - name: Liquibase status
+        run: |
+          docker run --rm -v "$PWD/db-core-comprasperu:/liquibase/changelog" \
+            -e LIQUIBASE_COMMAND_URL="$LB_URL" -e LIQUIBASE_COMMAND_USERNAME="$LB_USER" -e LIQUIBASE_COMMAND_PASSWORD="$LB_PASSWORD" \
+            $LIQUIBASE_IMAGE --changelog-file=changelog.yaml --search-path=/liquibase/changelog status --verbose
+      - name: Liquibase update
+        run: |
+          docker run --rm -v "$PWD/db-core-comprasperu:/liquibase/changelog" \
+            -e LIQUIBASE_COMMAND_URL="$LB_URL" -e LIQUIBASE_COMMAND_USERNAME="$LB_USER" -e LIQUIBASE_COMMAND_PASSWORD="$LB_PASSWORD" \
+            $LIQUIBASE_IMAGE --changelog-file=changelog.yaml --search-path=/liquibase/changelog update

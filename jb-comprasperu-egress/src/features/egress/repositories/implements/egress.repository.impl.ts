@@ -8,12 +8,12 @@ export class EgressRepositoryImpl implements EgressRepository {
   constructor(private readonly sql: Sql) {}
 
   async candidates(): Promise<Candidate[]> {
-    await this.sql`insert into job_state (job, cursor_at) values ('egress', '-infinity') on conflict (job) do nothing`;
+    await this.sql`insert into sch_core.t_job_state (job, cursor_at) values ('egress', '-infinity') on conflict (job) do nothing`;
     return this.sql<Candidate[]>`
       select o.id, o.price, o.list_price, o.title, o.store_slug,
              round((1 - o.price / o.list_price) * 100)::int as pct
-        from offers o
-       where o.last_seen > (select cursor_at from job_state where job = 'egress')
+        from sch_core.t_offers o
+       where o.last_seen > (select cursor_at from sch_core.t_job_state where job = 'egress')
          and o.in_stock and o.price > 0 and o.list_price > o.price
        order by o.last_seen
        fetch first 300 rows with ties`;
@@ -21,8 +21,8 @@ export class EgressRepositoryImpl implements EgressRepository {
 
   async advanceCursor(offerIds: number[]): Promise<void> {
     if (offerIds.length === 0) return;
-    await this.sql`update job_state
-                      set cursor_at = (select max(last_seen) from offers
+    await this.sql`update sch_core.t_job_state
+                      set cursor_at = (select max(last_seen) from sch_core.t_offers
                                         where id = any(string_to_array(${offerIds.join(",")}, ',')::int[]))
                     where job = 'egress'`;
   }

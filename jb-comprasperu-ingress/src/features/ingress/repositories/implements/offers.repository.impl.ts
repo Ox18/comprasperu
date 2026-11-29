@@ -6,7 +6,7 @@ export class OffersRepositoryImpl implements OffersRepository {
   constructor(private readonly sql: Sql) {}
 
   async capture(store: string, items: StoreItem[]): Promise<CaptureSummary> {
-    const [{ res }] = await this.sql`select capture_offers(${store}, ${this.sql.json(items as never)}) as res`;
+    const [{ res }] = await this.sql`select sch_core.capture_offers(${store}, ${this.sql.json(items as never)}) as res`;
     return res as CaptureSummary;
   }
 }

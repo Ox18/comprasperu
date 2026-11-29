@@ -1,8 +1,8 @@
 --liquibase formatted sql
 
---changeset compras:002-tiendas-y-categorias
+--changeset comprasperu:002-tiendas-y-categorias
 --comment: Tiendas y categorías (si ya existen no hace nada).
-INSERT INTO public.categories VALUES
+INSERT INTO sch_core.t_categories VALUES
 	('alimentos', 'Alimentos', 'comida'),
 	('bebidas', 'Bebidas', 'comida'),
 	('licores', 'Licores', 'comida'),
@@ -32,7 +32,7 @@ INSERT INTO public.categories VALUES
 	('salud', 'Salud y farmacia', 'salud'),
 	('automotriz', 'Automotriz', 'retail'),
 	('otros', 'Otros', 'otros') ON CONFLICT DO NOTHING;
-INSERT INTO public.stores VALUES
+INSERT INTO sch_core.t_stores VALUES
 	('plazavea', 'Plaza Vea', 'www.plazavea.com.pe', 'supermercado', 'Tarjeta Oh!', true),
 	('wong', 'Wong', 'www.wong.pe', 'supermercado', NULL, true),
 	('metro', 'Metro', 'www.metro.pe', 'supermercado', NULL, true),

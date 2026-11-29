@@ -5,7 +5,7 @@ export class NotificationLogRepositoryImpl implements NotificationLogRepository 
   constructor(private readonly sql: Sql) {}
 
   async insert(e: NotificationLogEntry): Promise<void> {
-    await this.sql`insert into notification_log (offer_id, price, list_price, pct, topic, mode, ok, error)
+    await this.sql`insert into sch_core.t_notification_log (offer_id, price, list_price, pct, topic, mode, ok, error)
                    values (${e.offerId}, ${e.price}, ${e.listPrice}, ${e.pct}, ${e.topics.join(" | ")},
                            ${e.mode}, ${e.ok}, ${e.error})`;
   }

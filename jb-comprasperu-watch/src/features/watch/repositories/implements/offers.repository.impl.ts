@@ -6,12 +6,12 @@ export class OffersRepositoryImpl implements OffersRepository {
   constructor(private readonly sql: Sql) {}
 
   async capture(store: string, items: StoreItem[]): Promise<CaptureSummary> {
-    const [{ res }] = await this.sql`select capture_offers(${store}, ${this.sql.json(items as never)}) as res`;
+    const [{ res }] = await this.sql`select sch_core.capture_offers(${store}, ${this.sql.json(items as never)}) as res`;
     return res as CaptureSummary;
   }
 
   async countNotSeenSince(hours: number): Promise<number> {
-    const [{ n }] = await this.sql`select count(*)::int as n from offers
+    const [{ n }] = await this.sql`select count(*)::int as n from sch_core.t_offers
                                    where last_seen < now() - make_interval(hours => ${hours})`;
     return n as number;
   }
