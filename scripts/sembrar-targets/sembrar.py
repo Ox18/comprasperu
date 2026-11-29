@@ -30,6 +30,7 @@ HTML_PAGES = {"platanitos": 40, "nike": 15, "coliseum": 85, "newbalance": 19, "c
 MAC_HTML = {"efe", "curacao"}                  # responden 426 a los servidores de Render: van a la Mac
 ALGOLIA = {"inkafarma": 10, "mifarma": 10}       # descuento ≥ 30 %, 100 por página (más, por departamento)
 PUMA = {"/sale": 5, "/hombre": 2, "/mujer": 2, "/ninos": 1}
+MARATHON_PAGES = 110                             # catálogo completo de Perú (incluye Adidas), 32 por página
 IMPLEMENTOS_PAGES = 60                           # sin precio tachado: catálogo completo, para el historial
 BY_CATEGORY = {"falabella": "mac", "ripley": "mac", "tottus": "render", "sodimac": "render", "vivanda": "render",
                "inkafarma": "render", "mifarma": "render"}
@@ -51,6 +52,7 @@ def static_targets() -> list[tuple]:
     for path, pages in PUMA.items():
         rows += [("puma", path, "descuento", p, "render") for p in range(1, pages + 1)]
     rows += [("implementos", None, "recomendados", p, "render") for p in range(1, IMPLEMENTOS_PAGES + 1)]
+    rows += [("marathon", None, "descuento", p, "render") for p in range(1, MARATHON_PAGES + 1)]
     return rows
 
 

@@ -5,6 +5,7 @@ from app.providers.implements.algolia_provider import AlgoliaProvider
 from app.providers.implements.cord_provider import CordProvider
 from app.providers.implements.falabella_provider import FalabellaProvider
 from app.providers.implements.html_provider import HtmlProvider
+from app.providers.implements.hybris_provider import HybrisProvider
 from app.providers.implements.implementos_provider import ImplementosProvider
 from app.providers.implements.puma_provider import PumaProvider
 from app.providers.implements.ripley_provider import RipleyProvider
@@ -16,7 +17,7 @@ from app.shared.stores import STORES
 _BY_PLATFORM = {"vtex": VtexProvider, "falabella": FalabellaProvider, "ripley": RipleyProvider,
                 "shopify": ShopifyProvider, "html": HtmlProvider,
                 "cord": CordProvider, "algolia": AlgoliaProvider, "puma": PumaProvider,
-                "implementos": ImplementosProvider}
+                "implementos": ImplementosProvider, "hybris": HybrisProvider}
 
 
 def get_provider(store: str) -> StoreProvider | None:

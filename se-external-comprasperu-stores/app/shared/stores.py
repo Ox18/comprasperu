@@ -8,7 +8,7 @@ from dataclasses import dataclass
 class StoreConfig:
     slug: str
     name: str
-    platform: str          # vtex | falabella | ripley | shopify | html | cord | algolia | puma | implementos
+    platform: str          # vtex | falabella | ripley | shopify | html | cord | algolia | puma | implementos | hybris
     base_url: str
     default_category: str = "otros"
     site_prefix: str = ""  # Falabella y Tottus: «/falabella-pe», «/tottus-pe»
@@ -58,5 +58,7 @@ STORES: dict[str, StoreConfig] = {s.slug: s for s in [
     StoreConfig("inkafarma", "Inkafarma", "algolia", "https://inkafarma.pe", "salud"),
     StoreConfig("mifarma", "Mifarma", "algolia", "https://www.mifarma.com.pe", "salud"),
     StoreConfig("puma", "Puma", "puma", "https://pe.puma.com", "calzado", brand="Puma"),
+    # Marathon: SAP Commerce; también cubre Adidas (marca M002), cuya web bloquea todo lo que no sea navegador.
+    StoreConfig("marathon", "Marathon", "hybris", "https://www.marathon.store", "calzado"),
     StoreConfig("implementos", "Implementos", "implementos", "https://www.implementos.com.pe", "herramientas"),
 ]}

@@ -69,8 +69,9 @@ Cada decisión con su fecha. Las del 2026-11-28/29 las tomó Wilmer.
   (Magento, sale por mayor descuento), EFE y La Curacao (Magento, página de ofertas; su robots.txt prohíbe ordenar; responden 426 a Render, así que
   van por la Mac),
   Inkafarma y Mifarma (el buscador Algolia de su web, con su clave pública), Puma (Salesforce PWA) e Implementos
-  (API pública; sin precio tachado, solo historial). Quedan fuera: Adidas (anti-robot de Akamai) y Marathon (desafío
-  de Cloudflare), que no se evaden; Mercado Libre, que necesita una app y su token en developers.mercadolibre.com.pe;
+  (API pública; sin precio tachado, solo historial). Examen profundo: Marathon sí se lee (su tienda /pe tiene JSON
+  público por categoría; el desafío de Cloudflare es solo en la portada general) y cubre Adidas (520 productos de
+  la marca). Quedan fuera: la web de Adidas (anti-robot de Akamai), que no se evade; Mercado Libre, que necesita una app y su token en developers.mercadolibre.com.pe;
   Real Plaza, que ya no vende online, y Maestro, que redirige a Sodimac.
 
 ### Base de datos (`db-core-comprasperu`)
@@ -129,5 +130,5 @@ Cada decisión con su fecha. Las del 2026-11-28/29 las tomó Wilmer.
 | 6 | egress con reglas del bot, envío real y edición; watch por producto; summary con fotos | hecho (PR #12) |
 | 7 | Listo para arrancar: siembra de targets, Render, Mac + túnel, despliegue manual, guía | hecho (PR #13) |
 | 8 | API de tiendas y API Offers publicadas en Render; un pipeline por pieza | hecho (PR #14, #15) |
-| 9 | 10 tiendas recuperadas (35 en total) y dirección de la Mac desde la base | hecho (PR #18, #19) |
+| 9 | 11 tiendas recuperadas (36 en total, Marathon incluida) y dirección de la Mac desde la base | hecho (PR #18, #19) |
 | — | **Arranque** (Render, Mac, Cloudflare, Telegram, apagar el bot de la Mac) | espera «arranca»: [arranque.md](arranque.md) |

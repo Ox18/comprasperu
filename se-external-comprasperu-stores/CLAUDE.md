@@ -7,4 +7,5 @@ Python/FastAPI. Habla directo con cada tienda. Un código, dos roles (`CAPTURE_R
 - `shared/normalizacion/` es una copia propia: no importar de otras carpetas.
 - Render la vuelve a desplegar sola al mergear si cambia esta carpeta.
 - Plataformas: vtex, falabella (Falabella, Tottus, Sodimac), ripley, shopify, html (incluye Magento), cord (Vivanda),
-  algolia (Inkafarma, Mifarma), puma, implementos. Sin lector a propósito: Adidas y Marathon (bloqueo anti-robot).
+  algolia (Inkafarma, Mifarma), puma, implementos, hybris (Marathon, que también cubre Adidas). Sin lector a propósito:
+  la web de Adidas (anti-robot de Akamai).
