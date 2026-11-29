@@ -12,8 +12,13 @@ en este orden. Cada paso se puede verificar antes de seguir y tiene vuelta atrá
   `STORES_RENDER_KEY`, `STORES_MAC_KEY`, `OFFERS_API_KEY` (por ejemplo `openssl rand -hex 32`).
 
 ## 1. API de tiendas en Render (`se-external-comprasperu-stores`, rol render)
+**Hecho el 2026-11-29**: servicio `srv-dc645717lnhs73dv2ga0`, creado con la API de Render y `CAPTURE_KEY` ya puesta.
 1. Render → New → Blueprint → este repo (`render.yaml`). En el panel, `CAPTURE_KEY` = `STORES_RENDER_KEY`.
 2. Manual Deploy. Verificar: `curl https://se-external-comprasperu-stores.onrender.com/health`.
+
+## 1b. API Offers en Render (`se-business-comprasperu-offers`)
+**Hecho el 2026-11-29** a pedido de Wilmer: el mismo código del Worker arrancado con Node (`node/server.ts`).
+Los jobs usan su dirección en `OFFERS_API_URL`. El Worker de Cloudflare queda como alternativa.
 
 ## 2. API de tiendas en la Mac (rol mac: Ripley y Falabella)
 1. `cd se-external-comprasperu-stores && python3 -m venv .venv && .venv/bin/pip install -r requirements.txt`

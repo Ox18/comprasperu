@@ -4,7 +4,8 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-09-23",
   "vars": {
-    "STORES_RENDER_URL": "http://127.0.0.1:8031",
+    "STORES_RENDER_URL": "https://se-external-comprasperu-stores.onrender.com",
+    // La Mac aún no tiene túnel: mientras tanto ripley y falabella responden 503 «stores-mac no responde».
     "STORES_MAC_URL": "http://127.0.0.1:8032",
     // Tiendas que bloquean servidores: van a la Mac por Cloudflare Tunnel.
     "MAC_STORES": "ripley,falabella"

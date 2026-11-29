@@ -20,3 +20,30 @@ services:
         value: plazavea,wong,metro,promart,oechsle,footloose,renzocosta,underarmour,reebok,levis,calvinklein,tottus,vans,columbia,hushpuppies,viale,dunkelvolk,oakley,platanitos,nike,coliseum,newbalance,converse
       - key: CAPTURE_KEY
         sync: false   # la misma que STORES_RENDER_KEY de API Offers; se escribe en el panel de Render
+
+  # API Offers (adaptador que usan los jobs). Es el mismo código del Worker, arrancado con Node (node/server.ts).
+  - type: web
+    name: se-business-comprasperu-offers
+    runtime: node
+    plan: free
+    region: ohio
+    rootDir: se-business-comprasperu-offers
+    buildCommand: npm ci --no-audit --no-fund && npm run build:node
+    startCommand: npm run start:node
+    healthCheckPath: /health
+    autoDeploy: false
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: STORES_RENDER_URL
+        value: https://se-external-comprasperu-stores.onrender.com
+      - key: STORES_MAC_URL
+        value: http://127.0.0.1:8032   # pasa a la dirección del túnel cuando se levante la Mac
+      - key: MAC_STORES
+        value: ripley,falabella
+      - key: STORES_RENDER_KEY
+        sync: false
+      - key: STORES_MAC_KEY
+        sync: false
+      - key: OFFERS_API_KEY
+        sync: false
