@@ -9,6 +9,6 @@
   "triggers": { "crons": ["0 12,16,20,0 * * *"] }, // 7, 11, 15 y 19 h de Lima
   "vars": { "OFFERS_API_URL": "http://127.0.0.1:8788", "WATCHER_TARGETS_PER_RUN": "10", "WATCH_PRODUCTS_PER_RUN": "60",
             "WATCH_SKIP_STORES": "platanitos,nike,coliseum,newbalance,converse",
-            "WATCH_URL_STORES": "ripley,vans,columbia,hushpuppies,viale,dunkelvolk,oakley,thenorthface,guess,efe,curacao,vivanda,puma" }
+            "WATCH_URL_STORES": "ripley,vans,columbia,hushpuppies,viale,dunkelvolk,oakley,thenorthface,guess,efe,curacao,vivanda,puma,marathon" }
   // Secreto (wrangler secret put): OFFERS_API_KEY
 }

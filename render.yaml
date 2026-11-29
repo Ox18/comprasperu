@@ -20,7 +20,7 @@ services:
       - key: CAPTURE_ROLE
         value: render
       - key: CAPTURE_STORES
-        value: plazavea,wong,metro,promart,oechsle,footloose,renzocosta,underarmour,reebok,levis,calvinklein,tottus,vans,columbia,hushpuppies,viale,dunkelvolk,oakley,platanitos,nike,coliseum,newbalance,converse,sodimac,vivanda,thenorthface,guess,inkafarma,mifarma,puma,implementos
+        value: plazavea,wong,metro,promart,oechsle,footloose,renzocosta,underarmour,reebok,levis,calvinklein,tottus,vans,columbia,hushpuppies,viale,dunkelvolk,oakley,platanitos,nike,coliseum,newbalance,converse,sodimac,vivanda,thenorthface,guess,inkafarma,mifarma,puma,implementos,marathon
       - key: CAPTURE_KEY
         sync: false   # la misma que STORES_RENDER_KEY de API Offers; se escribe en el panel de Render
 

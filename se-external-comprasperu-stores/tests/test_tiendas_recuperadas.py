@@ -93,3 +93,24 @@ def test_ficha_magento_toma_el_bloque_principal():
           <span data-price-type="finalPrice" data-price-amount="9"></span></div></div></body></html>"""
     i = parse_magento_page(html, "https://www.thenorthface.com.pe/x", STORES["thenorthface"])
     assert (i.external_id, i.price, i.list_price, i.image_url) == ("2736744", 213.8, 429, "https://tnf/img.jpg")
+
+
+def test_marathon_listado_con_promocion():
+    from app.providers.implements.hybris_provider import to_store_item as marathon_item
+    raw = {"code": "bt_SU_10877969", "name": "adidas Milano 23 Extra Larga 1 Par",
+           "url": "/productos/marca/adidas/adidas-milano-23/p/bt_SU_10877969", "price": {"value": 39.9},
+           "brand": {"name": "ADIDAS"}, "images": [{"url": "//media.marathon.store/p/1.jpg"}],
+           "stock": {"stockLevelStatus": {"code": "outOfStock"}},
+           "marketingPromotion": {"enabledPromotion": {"priceWithDiscount": {"value": 19.95}}}}
+    i = marathon_item(raw, STORES["marathon"])
+    assert (i.price, i.list_price, i.brand, i.in_stock) == (19.95, 39.9, "Adidas", True)
+    assert i.url == "https://www.marathon.store/pe/productos/marca/adidas/adidas-milano-23/p/bt_SU_10877969"
+    assert i.image_url == "https://media.marathon.store/p/1.jpg"
+
+
+def test_marathon_ficha_campos_ocultos():
+    from app.providers.implements.hybris_provider import from_product_page
+    html = ('<input type="hidden" id="sfName" value="adidas Milano 23"/><input id="sfId" value="bt_SU_1"/>'
+            '<input id="sfPrice" value="39.90"/><input id="sfListPrice" value="19.95"/><input id="sfMarca" value="ADIDAS"/>')
+    i = from_product_page(html, "https://www.marathon.store/pe/x/p/bt_SU_1", STORES["marathon"])
+    assert (i.price, i.list_price, i.external_id) == (19.95, 39.9, "bt_SU_1")
