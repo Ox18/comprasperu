@@ -52,7 +52,7 @@ def static_targets() -> list[tuple]:
     for path, pages in PUMA.items():
         rows += [("puma", path, "descuento", p, "render") for p in range(1, pages + 1)]
     rows += [("implementos", None, "recomendados", p, "render") for p in range(1, IMPLEMENTOS_PAGES + 1)]
-    rows += [("marathon", None, "descuento", p, "render") for p in range(1, MARATHON_PAGES + 1)]
+    rows += [("marathon", None, "descuento", p, "mac") for p in range(1, MARATHON_PAGES + 1)]
     return rows
 
 

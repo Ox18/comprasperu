@@ -14,7 +14,7 @@
   <key>EnvironmentVariables</key>
   <dict>
     <key>CAPTURE_ROLE</key><string>mac</string>
-    <key>CAPTURE_STORES</key><string>ripley,falabella,efe,curacao</string>
+    <key>CAPTURE_STORES</key><string>ripley,falabella,efe,curacao,marathon</string>
   </dict>
   <key>RunAtLoad</key><true/>
   <key>KeepAlive</key><true/>

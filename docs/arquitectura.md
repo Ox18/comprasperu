@@ -69,8 +69,8 @@ Cada decisión con su fecha. Las del 2026-11-28/29 las tomó Wilmer.
   (Magento, sale por mayor descuento), EFE y La Curacao (Magento, página de ofertas; su robots.txt prohíbe ordenar; responden 426 a Render, así que
   van por la Mac),
   Inkafarma y Mifarma (el buscador Algolia de su web, con su clave pública), Puma (Salesforce PWA) e Implementos
-  (API pública; sin precio tachado, solo historial). Examen profundo: Marathon sí se lee (su tienda /pe tiene JSON
-  público por categoría; el desafío de Cloudflare es solo en la portada general) y cubre Adidas (520 productos de
+  (API pública; sin precio tachado, solo historial). Examen profundo: Marathon sí se lee desde la Mac (su tienda /pe tiene
+  JSON público por categoría; a los servidores como Render les pide el desafío de Cloudflare, así que va por la Mac) y cubre Adidas (520 productos de
   la marca). Quedan fuera: la web de Adidas (anti-robot de Akamai), que no se evade; Mercado Libre, que necesita una app y su token en developers.mercadolibre.com.pe;
   Real Plaza, que ya no vende online, y Maestro, que redirige a Sodimac.
 

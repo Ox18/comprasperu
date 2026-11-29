@@ -6,7 +6,7 @@ Dunkelvolk, Oakley) y HTML (Platanitos, Nike, Coliseum, New Balance, Converse).
 
 Un código, dos roles:
     CAPTURE_ROLE=render CAPTURE_STORES=tottus,metro,plazavea uvicorn app.main:app --port 8031
-    CAPTURE_ROLE=mac CAPTURE_STORES=ripley,falabella,efe,curacao CAPTURE_KEY=... uvicorn app.main:app --port 8032
+    CAPTURE_ROLE=mac CAPTURE_STORES=ripley,falabella,efe,curacao,marathon CAPTURE_KEY=... uvicorn app.main:app --port 8032
 """
 from fastapi import FastAPI
 
