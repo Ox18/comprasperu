@@ -29,7 +29,9 @@ DECLARE
     v_points    integer := 0;
     v_skipped   integer := 0;
     v_extended  integer := 0;
+    v_seen      timestamptz;
 BEGIN
+    v_seen := CASE WHEN p_day IS NULL THEN now() ELSE (p_day + time '12:00') AT TIME ZONE 'America/Lima' END;
     FOR it IN SELECT * FROM jsonb_array_elements(coalesce(p_items, '[]'::jsonb)) LOOP
         v_price := nullif(it->>'price', '')::numeric;
         IF v_price IS NULL OR v_price <= 0 OR coalesce(it->>'key', '') = '' THEN
@@ -47,16 +49,33 @@ BEGIN
         ON CONFLICT (key) DO UPDATE SET updated_at = now()
         RETURNING id INTO v_product;
 
+        -- Oferta cargada antes sin su id de tienda (avisos antiguos): se reconoce por el link y se le pone el id real.
+        IF left(it->>'external_id', 4) <> 'url:' THEN
+            UPDATE t_offers SET external_id = left(it->>'external_id', 200)
+             WHERE store_slug = p_store AND external_id = url_external_id(it->>'url')
+               AND NOT EXISTS (SELECT 1 FROM t_offers x
+                                WHERE x.store_slug = p_store AND x.external_id = left(it->>'external_id', 200));
+        END IF;
+
         INSERT INTO t_offers (product_id, store_slug, external_id, title, url, image_url, price, list_price,
                             card_price, card_name, card_prices, in_stock, first_seen, last_seen)
         VALUES (v_product, p_store, left(it->>'external_id', 200), left(it->>'title', 300), it->>'url',
                 coalesce(it->>'image_url', ''), v_price, v_list, v_card, left(it->>'card_name', 40), v_cards,
-                coalesce((it->>'in_stock')::boolean, true), now(), now())
+                coalesce((it->>'in_stock')::boolean, true), v_seen, v_seen)
+        -- Una carga histórica (p_day antiguo) no pisa los datos de una oferta vista después.
         ON CONFLICT ON CONSTRAINT uq_offer_store_external DO UPDATE SET
-            product_id = EXCLUDED.product_id, title = EXCLUDED.title, url = EXCLUDED.url,
-            image_url = EXCLUDED.image_url, price = EXCLUDED.price, list_price = EXCLUDED.list_price,
-            card_price = EXCLUDED.card_price, card_name = EXCLUDED.card_name,
-            card_prices = EXCLUDED.card_prices, in_stock = EXCLUDED.in_stock, last_seen = now()
+            product_id  = CASE WHEN v_seen >= t_offers.last_seen THEN EXCLUDED.product_id  ELSE t_offers.product_id  END,
+            title       = CASE WHEN v_seen >= t_offers.last_seen THEN EXCLUDED.title       ELSE t_offers.title       END,
+            url         = CASE WHEN v_seen >= t_offers.last_seen THEN EXCLUDED.url         ELSE t_offers.url         END,
+            image_url   = CASE WHEN v_seen >= t_offers.last_seen THEN EXCLUDED.image_url   ELSE t_offers.image_url   END,
+            price       = CASE WHEN v_seen >= t_offers.last_seen THEN EXCLUDED.price       ELSE t_offers.price       END,
+            list_price  = CASE WHEN v_seen >= t_offers.last_seen THEN EXCLUDED.list_price  ELSE t_offers.list_price  END,
+            card_price  = CASE WHEN v_seen >= t_offers.last_seen THEN EXCLUDED.card_price  ELSE t_offers.card_price  END,
+            card_name   = CASE WHEN v_seen >= t_offers.last_seen THEN EXCLUDED.card_name   ELSE t_offers.card_name   END,
+            card_prices = CASE WHEN v_seen >= t_offers.last_seen THEN EXCLUDED.card_prices ELSE t_offers.card_prices END,
+            in_stock    = CASE WHEN v_seen >= t_offers.last_seen THEN EXCLUDED.in_stock    ELSE t_offers.in_stock    END,
+            first_seen  = least(t_offers.first_seen, v_seen),
+            last_seen   = greatest(t_offers.last_seen, v_seen)
         RETURNING id INTO v_offer;
 
         -- Historial por intervalos (ver 005): una fila por precio mientras no cambie.
