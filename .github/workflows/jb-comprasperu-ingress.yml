@@ -4,7 +4,7 @@ name: jb-comprasperu-ingress
 on:
   pull_request:
     branches: [master]
-    paths: ["jb-comprasperu-ingress/**", ".github/workflows/jb-comprasperu-ingress.yml"]
+    paths: ["jb-comprasperu-ingress/**", ".github/workflows/jb-comprasperu-ingress.yml", "!jb-comprasperu-ingress/CLAUDE.md"]
 
 jobs:
   compilar:
