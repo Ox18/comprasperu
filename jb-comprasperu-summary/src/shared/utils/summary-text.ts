@@ -25,3 +25,10 @@ export function buildText(top: SummaryRow[], total: number, since: Date, now: Da
   });
   return [`🏆 <b>Top ${top.length} de ${hhmm(since)} a ${hhmm(now)}</b> (${total} ofertas)`, "", ...lines].join("\n");
 }
+
+/** Encabezado de la imagen única del resumen. */
+export function imageTitles(top: number, total: number, since: Date, now: Date): { title: string; subtitle: string } {
+  const day = now.toLocaleDateString("es-PE", { timeZone: "America/Lima", day: "2-digit", month: "2-digit" });
+  return { title: `Top ${top} ofertas`,
+           subtitle: `${day} · de ${hhmm(since)} a ${hhmm(now)} · ${total.toLocaleString("en-US")} ofertas` };
+}

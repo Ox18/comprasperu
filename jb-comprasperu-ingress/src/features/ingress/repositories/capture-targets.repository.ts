@@ -7,6 +7,10 @@ export interface TakeOptions {
   perStore: number;
   /** Horas mínimas antes de volver a leer la misma lectura (las tiendas chicas no se leen cada pocos minutos). */
   minHours: number;
+  /** Primeras páginas de «mayor descuento» (sin categoría): ahí salen los errores de precio. Se leen antes que todo y
+   *  más seguido (cada topMinutes). 0 = sin prioridad. */
+  topPages: number;
+  topMinutes: number;
   /** Solo las de este lado ("render" en Cloudflare, "mac" en la Mac); vacío = todas. */
   runner: string;
 }

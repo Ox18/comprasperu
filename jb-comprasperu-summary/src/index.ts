@@ -1,11 +1,13 @@
 /**
  * jb-comprasperu-summary (9, 13, 18 y 22 h de Lima): resume en el tema «Resumen del día» lo avisado desde el corte
- * anterior: un álbum con las fotos de los mejores productos y el top con precio, descuento, tienda y tarjeta.
+ * anterior: una sola imagen con el top (foto, título, precio, descuento y tienda, la arma la API de tiendas) y el
+ * texto con los links.
  * SEND_MODE: "dry-run" (por defecto) o "telegram" (al arrancar).
  */
 import { JobRunsRepositoryImpl } from "./features/summary/repositories/implements/job-runs.repository.impl";
 import { SummaryRepositoryImpl } from "./features/summary/repositories/implements/summary.repository.impl";
 import { SummaryServiceImpl } from "./features/summary/services/implements/summary.service.impl";
+import { SummaryImageProviderApi } from "./providers/api/summary-image.provider.api";
 import { TelegramProviderApi } from "./providers/api/telegram.provider.api";
 import { TelegramDryRunProvider } from "./providers/implements/telegram-dry-run.provider.impl";
 import type { TelegramProvider } from "./providers/telegram.provider";
@@ -18,6 +20,8 @@ export interface Env {
   SEND_MODE: string;
   SUMMARY_TOPIC: string;
   TOP: string;
+  STORES_API_URL?: string;     // API de tiendas en Render: arma la imagen del resumen
+  STORES_API_KEY?: string;     // secreto
   TELEGRAM_BOT_TOKEN?: string; // secreto
   TELEGRAM_CHAT_ID?: string;   // secreto
 }
@@ -29,11 +33,15 @@ function telegramFor(env: Env): TelegramProvider {
   return new TelegramProviderApi(env.TELEGRAM_BOT_TOKEN, env.TELEGRAM_CHAT_ID);
 }
 
+function imageFor(env: Env) {
+  return env.STORES_API_URL && env.STORES_API_KEY ? new SummaryImageProviderApi(env.STORES_API_URL, env.STORES_API_KEY) : null;
+}
+
 async function run(env: Env) {
   const sql = createDb(env.HYPERDRIVE);
   const runs = new JobRunsRepositoryImpl(sql);
   try {
-    await runJob("summary", runs, () => new SummaryServiceImpl(new SummaryRepositoryImpl(sql), telegramFor(env))
+    await runJob("summary", runs, () => new SummaryServiceImpl(new SummaryRepositoryImpl(sql), telegramFor(env), imageFor(env))
       .run({ topic: intVar(env.SUMMARY_TOPIC, 7), top: intVar(env.TOP, 10) }));
   } finally {
     await sql.end({ timeout: 5 });

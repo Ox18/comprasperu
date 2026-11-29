@@ -1,7 +1,7 @@
 export interface SummaryResult {
   offers: number;
   top: number;
-  photos: number;
+  image: boolean; // se mandó la imagen única del top
   sent_messages: number;
   crashes: number;
 }
