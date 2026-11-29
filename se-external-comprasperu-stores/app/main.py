@@ -1,5 +1,8 @@
 """se-external-comprasperu-stores — API de tiendas. No guarda nada: lee la tienda y devuelve productos.
 
+Plataformas migradas: VTEX (Plaza Vea, Wong, Metro, Promart, Oechsle, Footloose, Renzo Costa, Under Armour,
+Reebok, Levi's, Calvin Klein). Pendientes: Falabella/Tottus, Ripley, Shopify y HTML.
+
 Un código, dos roles:
     CAPTURE_ROLE=render CAPTURE_STORES=tottus,metro,plazavea uvicorn app.main:app --port 8031
     CAPTURE_ROLE=mac CAPTURE_STORES=ripley,falabella CAPTURE_KEY=... uvicorn app.main:app --port 8032
