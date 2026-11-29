@@ -10,6 +10,7 @@ Base de datos de Compras Perú en Supabase (PostgreSQL), versionada con Liquibas
 | `sql/002-tiendas-y-categorias.sql` | Tiendas y categorías (no duplica si ya existen) |
 | `sql/003-jobs-e-idempotencia.sql` | `t_offers.notified_at/notified_price`, `t_capture_targets`, `t_job_state`, `t_notification_log` |
 | `sql/004-funciones.sql` | `sch_core.capture_offers()` y `sch_core.refresh_product_summary()`: guardan lo capturado y el historial por intervalos |
+| `sql/007-filtros-telegram-y-precio-real.sql` | `t_capture_targets` con filtro + página; `t_notification_log` con ids de Telegram y el motivo del aviso; `offer_price_stats()` (precio habitual y mínimo de 60 días) |
 | `sql/006-migrar-datos-de-public.sql` | Copia una vez los datos de `public` a `sch_core` (mismos id; historial convertido a intervalos). Si no hay `public` o `sch_core` ya tiene datos, se marca como hecho sin ejecutar |
 | `sql/005-historial-intervalos-y-crash-log.sql` | Historial por intervalos (`valid_from` / `last_seen_on`), `t_job_runs`, `t_crash_log` y `purge_job_logs()` |
 
