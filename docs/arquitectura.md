@@ -45,19 +45,64 @@ flowchart LR
 
 ## Decisiones
 
-- **Filtros en vez de recorrido completo.** Tottus tiene 1,152 categorías: leerla entera toma más de una hora.
-  Con «mayor descuento / menor precio / más nuevos» por páginas se lee en minutos.
-- **Un solo código de API, dos roles.** Render no entra a Ripley ni Falabella (Cloudflare devuelve 403), la Mac sí.
-- **El túnel va entre API Offers y la API de la Mac.** Los jobs siempre llaman a API Offers; si la Mac está
-  apagada, el error queda anotado y `jb-comprasperu-watch` lo recupera después.
-- **`jb-comprasperu-watch` usa el id de la tienda** (`offers.external_id` / `url`) para pedir solo ese producto.
-- **Telegram sincronizado con la base:** desde ahora se guarda el `message_id` de cada aviso para poder editarlo
-  («ya no está en oferta», «bajó a S/ X»). Los avisos antiguos se cargan una vez desde `avisos-enviados.jsonl`.
+Cada decisión con su fecha. Las del 2026-11-28/29 las tomó Wilmer.
+
+### Captura
+- **Filtros en vez de recorrido completo (2026-11-28).** Tottus tiene 1,152 categorías: leerla entera toma más
+  de una hora. Se leen solo los listados que la tienda ya ordena: mayor descuento, menor precio, mayor precio,
+  nuevos, recomendados, por páginas. `t_capture_targets` guarda tienda + filtro + página.
+- **Un solo código de API de tiendas, dos lugares.** `se-external-comprasperu-stores` en Render (tiendas que
+  aceptan servidores) y en la Mac (Ripley, Falabella: Cloudflare devuelve 403 a servidores).
+- **El túnel va entre API Offers y la API de la Mac.** Los jobs siempre llaman a `se-business-comprasperu-offers`;
+  si la Mac está apagada queda en `t_crash_log` (`mac_apagada`) y `jb-comprasperu-watch` lo recupera después.
+- **`jb-comprasperu-watch`** vuelve a pedir, por su id en la tienda (`t_offers.external_id`), las ofertas sin
+  precio confirmado hoy. Varias veces al día.
+
+### Base de datos (`db-core-comprasperu`)
+- **Schema `sch_core`, tablas con prefijo `t_` (2026-11-29).** `public` queda como respaldo del comparador.
+- **Liquibase y pipeline.** Todo cambio de base es un archivo nuevo en `sql/`. PR → prueba en base vacía;
+  merge a `master` → `validate`, `status` y `update` en Supabase. La clave nunca aparece en el log.
+- **Sin duplicados.** Producto único por `key`; oferta única por tienda + id de la tienda; historial único por
+  oferta + origen + inicio del intervalo. Las cargas usan `ON CONFLICT DO NOTHING`.
+- **Historial por intervalos (2026-11-29).** Una fila por precio mientras no cambie (`valid_from` →
+  `last_seen_on`). 30 días con el mismo precio = 1 fila. Varios precios el mismo día = queda el más bajo.
+  Días sin captura = huecos, no se inventan.
+- **Origen del precio (`source`).** `captura` (lo leímos en la tienda) o `compy` (importado). Compy da el mejor
+  precio entre todas las tiendas, así que su «tienda» no es exacta: por eso no se mezcla con lo capturado.
+- **Migración de `public` (2026-11-29).** Una sola vez, con los mismos id y el historial convertido a intervalos.
+- **Fallas en la base (2026-11-29).** `t_job_runs`: una fila por vuelta, que siempre se cierra aunque el job se
+  caiga. `t_crash_log`: cada falla con su tipo (`tienda_caida`, `bloqueo`, `mac_apagada`, `timeout`,
+  `datos_invalidos`, `bd`, `telegram`, `crash`, `otro`). Si la base no responde, queda en los logs del Worker.
+  Se borra lo de más de 30 días.
+
+### Avisos a Telegram (`jb-comprasperu-egress`)
+- **Cuándo se avisa (2026-11-29):**
+  1. Oferta nueva con descuento ≥ 30 % que nunca se avisó.
+  2. Después, **solo si el precio baja** respecto al último precio avisado (≥ 5 % más barato).
+  3. No se avisa si el mismo producto ya se avisó en otra tienda a igual o menor precio.
+  La reserva del aviso es atómica en la base (`UPDATE … RETURNING` sobre `t_offers.notified_*`): nunca se
+  manda dos veces aunque corran dos egress a la vez.
+- **Temas:** «X% a Y% Descuento» 🔥; copias a «S/ X a S/ Y Precio» 💰 solo desde 70 %.
+- **Telegram sincronizado con la base:** se guarda el `message_id` de cada aviso en `t_notification_log` para
+  editarlo después («ya no está en oferta», «bajó a S/ X»). Los avisos ya enviados se cargan una vez desde
+  `avisos-enviados.jsonl` (22,267 desde el 25/11).
+- **`jb-comprasperu-summary`:** resumen varias veces al día, en texto y con imagen de los mejores productos.
+
+### Forma de trabajo
+- **Piezas independientes:** cada carpeta tiene su propio `shared/` y no importa archivos de otra.
+- **Capas como `se-business-sales`:** features (route, controller, schemas, services, repositories) con
+  interfaz + `implements/`, providers, middlewares, shared.
+- **Todo cambio por Pull Request a `master`.** Nada directo.
+- **Nada se despliega ni arranca** hasta que Wilmer diga «arranca».
 
 ## Plan
 
-1. Estructura del repo con la convención de nombres (esta rama).
-2. Cargar a Supabase los avisos ya enviados (22,267 desde el 25/11; revisar D1 para los anteriores).
-3. `se-external-comprasperu-stores` y `se-business-comprasperu-offers` con `/ofertas` (filtros por tienda) y `/producto`.
-4. `jb-comprasperu-watch` y `jb-comprasperu-summary`; `jb-comprasperu-egress` con envío real y `message_id`.
-5. Túnel de Cloudflare para la Mac y despliegue.
+| # | Paso | Estado |
+|---|---|---|
+| 1 | Estructura del repo, nombres y capas | hecho (PR #1) |
+| 2 | Base: `sch_core`, pipeline, intervalos, `t_crash_log` | hecho (PR #2, #3) |
+| 3 | Migrar `public` → `sch_core` con origen; filtros en `t_capture_targets`; `message_id` | en curso (PR #4) |
+| 4 | Cargar los avisos ya enviados a Telegram | pendiente |
+| 5 | Lectores de tiendas en `se-external-comprasperu-stores` (`/ofertas` con filtros, `/producto`) | pendiente |
+| 6 | `jb-comprasperu-summary`; `egress` con envío real y edición de mensajes | pendiente |
+| 7 | Túnel de Cloudflare para la Mac, despliegue y apagar el vigilante | pendiente («arranca») |
