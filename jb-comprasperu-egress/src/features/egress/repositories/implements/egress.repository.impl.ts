@@ -11,8 +11,10 @@ export class EgressRepositoryImpl implements EgressRepository {
     await this.sql`insert into sch_core.t_job_state (job, cursor_at) values ('egress', '-infinity') on conflict (job) do nothing`;
     return this.sql<Candidate[]>`
       select o.id, o.price, o.list_price, o.title, o.store_slug,
-             round((1 - o.price / o.list_price) * 100)::int as pct
+             round((1 - o.price / o.list_price) * 100)::int as pct,
+             s.usual_price, s.min_price, s.history_days
         from sch_core.t_offers o
+        cross join lateral sch_core.offer_price_stats(o.id, 60) s
        where o.last_seen > (select cursor_at from sch_core.t_job_state where job = 'egress')
          and o.in_stock and o.price > 0 and o.list_price > o.price
        order by o.last_seen
