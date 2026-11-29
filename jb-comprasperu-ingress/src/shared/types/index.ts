@@ -31,6 +31,7 @@ export interface CaptureSummary {
   saved: number;
   skipped: number;
   new_points: number;
+  extended: number;
   products: number;
 }
 

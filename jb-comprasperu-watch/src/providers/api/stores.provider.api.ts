@@ -17,12 +17,19 @@ export class StoresProviderApi implements StoresProvider {
     const base = t.runner === "mac" ? this.cfg.macUrl : this.cfg.renderUrl;
     const headers: Record<string, string> = { "content-type": "application/json" };
     if (t.runner === "mac" && this.cfg.macKey) headers["x-capture-key"] = this.cfg.macKey;
-    const r = await fetch(`${base}/capture`, {
-      method: "POST",
-      headers,
-      body: JSON.stringify({ store: t.store_slug, term: t.term, limit: 40 }),
-      signal: AbortSignal.timeout(this.cfg.timeoutMs ?? 60_000),
-    });
+    let r: Response;
+    try {
+      r = await fetch(`${base}/capture`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ store: t.store_slug, term: t.term, limit: 40 }),
+        signal: AbortSignal.timeout(this.cfg.timeoutMs ?? 60_000),
+      });
+    } catch (e) {
+      if (e instanceof Error && (e.name === "TimeoutError" || e.name === "AbortError")) throw e;
+      // No conecta: con la Mac apagada o el túnel caído es lo típico.
+      throw new ProviderError(`stores-${t.runner}`, `no responde: ${e instanceof Error ? e.message : e}`, 503);
+    }
     if (!r.ok) throw new ProviderError(`stores-${t.runner}`, `HTTP ${r.status}: ${(await r.text()).slice(0, 300)}`, r.status);
     return ((await r.json()) as { items: StoreItem[] }).items;
   }

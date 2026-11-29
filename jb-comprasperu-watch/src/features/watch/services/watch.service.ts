@@ -3,7 +3,9 @@ import type { CaptureResult } from "../../../shared/types";
 export interface WatchResult {
   targets: number;
   results: CaptureResult[];
-  offers_not_seen_48h: number;
+  crashes: number;
+  offers_without_price_today: number;
+  purged_logs: number;
 }
 
 export interface WatchService {

@@ -10,9 +10,17 @@ export class OffersRepositoryImpl implements OffersRepository {
     return res as CaptureSummary;
   }
 
-  async countNotSeenSince(hours: number): Promise<number> {
-    const [{ n }] = await this.sql`select count(*)::int as n from sch_core.t_offers
-                                   where last_seen < now() - make_interval(hours => ${hours})`;
+  async countWithoutPriceToday(): Promise<number> {
+    const [{ n }] = await this.sql`
+      select count(*)::int as n from sch_core.t_offers o
+       where not exists (select 1 from sch_core.t_price_points pp
+                          where pp.offer_id = o.id
+                            and pp.last_seen_on = (now() at time zone 'America/Lima')::date)`;
+    return n as number;
+  }
+
+  async purgeLogs(days: number): Promise<number> {
+    const [{ n }] = await this.sql`select sch_core.purge_job_logs(${days}) as n`;
     return n as number;
   }
 }
