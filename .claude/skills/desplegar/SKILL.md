@@ -1,0 +1,27 @@
+---
+name: desplegar
+description: Cómo se despliega cada pieza (Render, Cloudflare, Supabase) y cómo forzar o revisar un despliegue.
+---
+
+# Desplegar
+
+| Pieza | Cómo se despliega |
+|---|---|
+| `db-core-comprasperu` | Solo al mergear a `master` (pipeline con Liquibase). |
+| `se-external-comprasperu-stores` | Render `srv-dc645717lnhs73dv2ga0`: automático al mergear, solo si cambia su carpeta. |
+| `se-business-comprasperu-offers` | Render `srv-dc649kh7lnhs73dvdkag`: igual. |
+| `jb-comprasperu-*` | Manual: Actions → `deploy-workers` → elegir la pieza. Solo después del «arranca». |
+
+**Forzar un despliegue en Render** (sin mostrar la clave):
+```bash
+RK=$(security find-generic-password -s render-api-key -w)
+curl -s -X POST -H "Authorization: Bearer $RK" https://api.render.com/v1/services/<srv-id>/deploys
+curl -s -H "Authorization: Bearer $RK" "https://api.render.com/v1/services/<srv-id>/deploys?limit=1"
+```
+Variables de Render: `PUT /v1/services/<srv-id>/env-vars/<KEY>` con `{"value": ...}` leyendo el valor de
+`~/.config/compras-peru/comprasperu-claves.env`; luego forzar un despliegue.
+
+**Después de desplegar:** `curl <url>/health`, una llamada real con clave y revisar `t_crash_log`.
+
+**Nunca** sin el OK de Wilmer: pasar egress o summary a `SEND_MODE: telegram`, apagar el bot de la Mac, borrar servicios.
+Vuelta atrás: ver `docs/arranque.md`.

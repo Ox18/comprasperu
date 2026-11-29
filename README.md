@@ -43,6 +43,7 @@ src/ (o app/ en Python)
 | `st-comprasperu-web/` | Web del comparador. | Cloudflare Pages |
 | `scripts/` | `cargar-avisos-telegram` (avisos ya enviados) y `sembrar-targets` (qué lee ingress). | Local |
 | `docs/` | Arquitectura y decisiones. | — |
+| `CLAUDE.md`, `.claude/` | Reglas, skills y permisos del agente que trabaja en este repo. | — |
 
 ## Reglas
 
@@ -50,4 +51,5 @@ src/ (o app/ en Python)
 - Historial solo cuando el precio cambia (`price_points`, único por oferta y día, fecha de Lima).
 - Temas de Telegram: «X% a Y% Descuento» 🔥 y «S/ X a S/ Y Precio» 💰 (copias a precio solo desde 70 %).
 - Secretos solo en `.dev.vars`, `wrangler secret` o variables de Render; nunca en el repo.
-- Ramas `feat/…`, `fix/…`; nada directo a `main`.
+- Ramas `feat/…`, `fix/…`; nada directo a `master`.
+- Un pipeline por pieza: solo corre el de la carpeta que cambia.
