@@ -16,6 +16,7 @@ export interface NotificationLogEntry {
   historyDays: number;
   realPct: number | null;
   reason: NotifyReason;
+  message: string;
 }
 
 export interface NotificationLogRepository {

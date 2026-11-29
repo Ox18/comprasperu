@@ -8,7 +8,7 @@ export class OffersServiceImpl implements OffersService {
 
   async list(q: OffersQuery): Promise<OffersPage> {
     const { runner, provider } = this.router.pick(q.store);
-    const items = await provider.offers(q.store, q.filter, q.limit, q.page);
+    const items = await provider.offers(q.store, q.filter, q.limit, q.page, q.category);
     return { store: q.store, filter: q.filter, page: q.page, limit: q.limit, runner, items };
   }
 }

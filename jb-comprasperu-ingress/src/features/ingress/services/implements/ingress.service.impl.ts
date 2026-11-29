@@ -1,7 +1,7 @@
 import { errorMessage } from "../../../../shared/errors";
 import { classify, type CrashEntry } from "../../../../shared/errors/classify";
 import { targetLabel, type CaptureResult, type CaptureTarget } from "../../../../shared/types";
-import type { StoresProvider } from "../../../../providers/stores.provider";
+import type { OffersProvider } from "../../../../providers/offers.provider";
 import type { CaptureTargetsRepository } from "../../repositories/capture-targets.repository";
 import type { OffersRepository } from "../../repositories/offers.repository";
 import type { IngressResult, IngressService } from "../ingress.service";
@@ -10,7 +10,7 @@ export class IngressServiceImpl implements IngressService {
   constructor(
     private readonly targets: CaptureTargetsRepository,
     private readonly offers: OffersRepository,
-    private readonly stores: StoresProvider,
+    private readonly offersApi: OffersProvider,
     /** Guarda cada falla en t_crash_log (tienda caída, bloqueo, Mac apagada…). */
     private readonly report: (entry: CrashEntry) => Promise<void>,
   ) {}
@@ -28,7 +28,7 @@ export class IngressServiceImpl implements IngressService {
   private async capture(t: CaptureTarget): Promise<CaptureResult> {
     const label = { target: `${t.store_slug}:${targetLabel(t)}`, runner: t.runner };
     try {
-      const items = await this.stores.search(t);
+      const items = await this.offersApi.list(t);
       const summary = await this.offers.capture(t.store_slug, items);
       await this.targets.markOk(t.id, items.length);
       return { ...label, ...summary };

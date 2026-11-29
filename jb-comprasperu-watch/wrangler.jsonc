@@ -7,5 +7,8 @@
   // Supabase por Hyperdrive. En local: CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE (no se escribe aquí).
   "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "poc-local" }],
   "triggers": { "crons": ["0 12,16,20,0 * * *"] }, // 7, 11, 15 y 19 h de Lima
-  "vars": { "RENDER_API_URL": "http://127.0.0.1:8031", "MAC_API_URL": "http://127.0.0.1:8032", "WATCHER_TARGETS_PER_RUN": "10" }
+  "vars": { "OFFERS_API_URL": "http://127.0.0.1:8788", "WATCHER_TARGETS_PER_RUN": "10", "WATCH_PRODUCTS_PER_RUN": "60",
+            "WATCH_SKIP_STORES": "platanitos,nike,coliseum,newbalance,converse",
+            "WATCH_URL_STORES": "ripley,vans,columbia,hushpuppies,viale,dunkelvolk,oakley" }
+  // Secreto (wrangler secret put): OFFERS_API_KEY
 }
