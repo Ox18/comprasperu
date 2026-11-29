@@ -1,0 +1,8 @@
+# Cambios de la base, en orden. Cada archivo de sql/ es SQL normal con cabecera de Liquibase.
+#   Base nueva:       liquibase update
+#   Base existente:   liquibase changelog-sync-to-tag (o changelog-sync --label-filter) para 001 y luego update
+# Ver db/README.md.
+databaseChangeLog:
+  - includeAll:
+      path: sql/
+      relativeToChangelogFile: true

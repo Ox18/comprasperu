@@ -1,0 +1,32 @@
+{
+  // jb-compras: los 3 jobs del diagrama en un Worker (ingress, watcher, egress).
+  // En producción se pueden publicar como 3 Workers con el mismo código (cambia solo "triggers").
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "jb-compras",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-09-23",
+  "compatibility_flags": ["nodejs_compat"],
+
+  // Supabase por Hyperdrive. En local la cadena va en la variable
+  // CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE (no se escribe aquí).
+  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "poc-local" }],
+
+  "triggers": {
+    "crons": [
+      "* * * * *",    // ingress: cada minuto, unas pocas búsquedas
+      "*/2 * * * *",  // egress: cada 2 minutos, avisa lo nuevo
+      "0 11 * * *"    // watcher: 6:00 Lima, revisa lo que ingress no vio en 20 h
+    ]
+  },
+
+  "vars": {
+    // dry-run = no llama a Telegram, solo registra en notification_log. En este POC no hay otro modo.
+    "SEND_MODE": "dry-run",
+    "RENDER_API_URL": "http://127.0.0.1:8031",
+    "MAC_API_URL": "http://127.0.0.1:8032",
+    "INGRESS_TARGETS_PER_RUN": "2",
+    "WATCHER_TARGETS_PER_RUN": "10",
+    "MIN_DISCOUNT_PCT": "30"
+  }
+  // Secreto MAC_API_KEY: en local en .dev.vars; en producción con `wrangler secret put`.
+}
