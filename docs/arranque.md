@@ -27,6 +27,9 @@ Los jobs usan su dirección en `OFFERS_API_URL`. El Worker de Cloudflare queda c
 4. Túnel: `cloudflared tunnel create comprasperu-mac`, completar `deploy/mac/cloudflared-config.yml`,
    `cloudflared tunnel route dns comprasperu-mac stores-mac.<dominio>` y dejarlo como servicio (`cloudflared service install`).
 5. Verificar desde fuera: `curl https://stores-mac.<dominio>/health`.
+6. Poner la dirección en la base (sin desplegar nada; la API Offers la toma en menos de un minuto):
+   `update sch_core.t_settings set value = 'https://stores-mac.<dominio>', updated_at = now() where key = 'stores_mac_url';`
+   Si el túnel cambia de dirección, se repite solo este paso. Comprobar con `GET /health` de la API Offers (`"ruteo":"bd"`).
 
 ## 3. Cloudflare
 1. Hyperdrive hacia Supabase (pooler, modo sesión):

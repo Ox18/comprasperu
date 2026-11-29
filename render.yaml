@@ -53,3 +53,5 @@ services:
         sync: false
       - key: OFFERS_API_KEY
         sync: false
+      - key: DATABASE_URL   # pooler de Supabase: lee sch_core.t_settings (dirección de la Mac)
+        sync: false
