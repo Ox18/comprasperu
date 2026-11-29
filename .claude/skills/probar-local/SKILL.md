@@ -1,0 +1,31 @@
+---
+name: probar-local
+description: Levantar en local la API de tiendas, la API Offers y los jobs (en dry-run, sin Telegram) para probar un cambio antes del PR.
+---
+
+# Probar en local
+
+Revisar `ram-presupuesto` antes. Al terminar, apagar todo lo que se levantó.
+
+**API de tiendas** (puerto 8031 rol render, 8032 rol mac):
+```bash
+cd se-external-comprasperu-stores && python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+CAPTURE_ROLE=render .venv/bin/uvicorn app.main:app --port 8031
+curl "http://127.0.0.1:8031/ofertas?tienda=plazavea&filtro=descuento&limite=5"
+```
+Filtros: `descuento`, `menor-precio`, `mayor-precio`, `nuevos`, `recomendados`. Falabella, Tottus y Ripley piden `categoria`
+(lista en `GET /categorias?tienda=<slug>`). Tests: `.venv/bin/python -m pytest -q tests`.
+
+**API Offers:**
+```bash
+cd se-business-comprasperu-offers && npm install
+npx tsc --noEmit && npm run build:node
+STORES_RENDER_URL=http://127.0.0.1:8031 STORES_MAC_URL=http://127.0.0.1:8032 PORT=8788 node dist/server.mjs
+```
+(o `npm run dev` con wrangler). Sin `OFFERS_API_KEY` no pide clave.
+
+**Jobs** (`jb-comprasperu-*`): `npm install && npm run dev` (`wrangler dev --test-scheduled`), luego
+`curl "http://127.0.0.1:8787/__scheduled?cron=*"`. Necesitan `.dev.vars` con la conexión a una base de prueba
+(nunca commitear `.dev.vars`). egress y summary deben seguir con `SEND_MODE=dry-run`.
+
+Revisar el resultado en `sch_core.t_job_runs` y `sch_core.t_crash_log` (ver skill `revisar-salud`).
