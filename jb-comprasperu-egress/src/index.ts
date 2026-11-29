@@ -22,7 +22,7 @@ export interface Env {
   HYPERDRIVE: Hyperdrive;
   SEND_MODE: string;
   MIN_DISCOUNT_PCT: string;
-  MAX_NOTICES_PER_RUN: string;
+  MAX_MESSAGES_PER_RUN: string; // cupo de mensajes por vuelta (Telegram: ~20 por minuto por grupo)
   EGRESS_CANDIDATES?: string; // mejores ofertas a revisar por vuelta
   EGRESS_HOURS?: string;      // ventana de ofertas recientes
   TELEGRAM_BOT_TOKEN?: string; // secreto
@@ -47,8 +47,8 @@ async function run(env: Env) {
       telegramFor(env),
       (entry) => runs.crash(runId, "egress", entry),
     ).run({
-      minDiscountPct: intVar(env.MIN_DISCOUNT_PCT, 30), maxNotices: intVar(env.MAX_NOTICES_PER_RUN, 6), maxExpiredEdits: 5,
-      candidates: intVar(env.EGRESS_CANDIDATES, 40), hours: intVar(env.EGRESS_HOURS, 12),
+      minDiscountPct: intVar(env.MIN_DISCOUNT_PCT, 30), maxMessages: intVar(env.MAX_MESSAGES_PER_RUN, 18), maxExpiredEdits: 5,
+      candidates: intVar(env.EGRESS_CANDIDATES, 100), hours: intVar(env.EGRESS_HOURS, 12),
     }));
   } finally {
     await sql.end({ timeout: 5 });
