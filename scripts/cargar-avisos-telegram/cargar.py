@@ -83,15 +83,19 @@ def main() -> None:
         existing = {(s, u): e for s, u, e in conn.execute(
             "select store_slug, sch_core.norm_url(url), external_id from sch_core.t_offers")}
         stores = {s for (s,) in conn.execute("select slug from sch_core.t_stores")}
+        st["omitidos"] = sum(1 for r in rows if r["store"] not in stores)
+        rows = [r for r in rows if r["store"] in stores]
+        # Link normalizado e id provisional, calculados por la base en UNA consulta (misma regla que capture_offers).
+        urls = [r["url"] for r in rows]
+        norms = conn.execute("""select u.url, sch_core.norm_url(u.url), sch_core.url_external_id(u.url)
+                                  from unnest(%s::text[]) as u(url)""", (urls,)).fetchall()
+        norm_of = {u: (n, e) for u, n, e in norms}
         by_batch: dict[tuple[str, str], list[tuple[dict, dict]]] = defaultdict(list)
         for r in rows:
-            if r["store"] not in stores:
-                st["omitidos"] += 1
-                continue
-            norm = conn.execute("select sch_core.norm_url(%s), sch_core.url_external_id(%s)", (r["url"], r["url"])).fetchone()
-            ext = existing.get((r["store"], norm[0]))
+            norm, provisional = norm_of[r["url"]]
+            ext = existing.get((r["store"], norm))
             st["con_oferta_existente" if ext else "provisionales"] += 1
-            it = item_of(r) | {"external_id": ext or norm[1]}
+            it = item_of(r) | {"external_id": ext or provisional}
             day = datetime.fromisoformat(r["at"]).replace(tzinfo=LIMA).date().isoformat()
             by_batch[(r["store"], day)].append((r, it))
         if a.dry_run:
@@ -102,24 +106,28 @@ def main() -> None:
             res = conn.execute("select sch_core.capture_offers(%s, %s, %s)",
                                (store, Jsonb([it for _, it in pairs]), day)).fetchone()[0]
             st["guardados"] += res["saved"]; st["omitidos"] += res["skipped"]; st["historial_nuevo"] += res["new_points"]
-            for r, it in pairs:
-                at = datetime.fromisoformat(r["at"]).replace(tzinfo=LIMA)
-                oid = conn.execute("select id from sch_core.t_offers where store_slug = %s and external_id = %s",
-                                   (store, it["external_id"])).fetchone()
-                if not oid:
-                    continue
-                cur = conn.execute("""update sch_core.t_offers set notified_at = %s, notified_price = %s
-                                       where id = %s and (notified_at is null or notified_at < %s)""",
-                                   (at, it["price"], oid[0], at))
-                st["marcados_avisados"] += cur.rowcount
-                cur = conn.execute("""insert into sch_core.t_notification_log
-                                        (offer_id, price, list_price, pct, topic, mode, ok, reason, created_at)
-                                      select %s, %s, %s, %s, %s, 'telegram', true, 'importado', %s
-                                       where not exists (select 1 from sch_core.t_notification_log
-                                                          where offer_id = %s and created_at = %s)""",
-                                   (oid[0], it["price"], it["list_price"], r.get("pct"),
-                                    " | ".join(topics_for(it["price"], int(r.get("pct") or 0))), at, oid[0], at))
-                st["log_nuevo"] += cur.rowcount
+            # Marca «ya avisado» y el log de toda la tanda en dos sentencias.
+            notices = [{"ext": it["external_id"], "at": datetime.fromisoformat(r["at"]).replace(tzinfo=LIMA).isoformat(),
+                        "price": it["price"], "list": it["list_price"], "pct": r.get("pct"),
+                        "topic": " | ".join(topics_for(it["price"], int(r.get("pct") or 0)))} for r, it in pairs]
+            cur = conn.execute("""
+                with n as (select o.id, (x->>'at')::timestamptz at, (x->>'price')::numeric price
+                             from jsonb_array_elements(%s) x
+                             join sch_core.t_offers o on o.store_slug = %s and o.external_id = x->>'ext')
+                update sch_core.t_offers o set notified_at = n.at, notified_price = n.price
+                  from n where o.id = n.id and (o.notified_at is null or o.notified_at < n.at)""",
+                (Jsonb(notices), store))
+            st["marcados_avisados"] += cur.rowcount
+            cur = conn.execute("""
+                insert into sch_core.t_notification_log (offer_id, price, list_price, pct, topic, mode, ok, reason, created_at)
+                select o.id, (x->>'price')::numeric, (x->>'list')::numeric, (x->>'pct')::int, x->>'topic',
+                       'telegram', true, 'importado', (x->>'at')::timestamptz
+                  from jsonb_array_elements(%s) x
+                  join sch_core.t_offers o on o.store_slug = %s and o.external_id = x->>'ext'
+                 where not exists (select 1 from sch_core.t_notification_log l
+                                    where l.offer_id = o.id and l.created_at = (x->>'at')::timestamptz)""",
+                (Jsonb(notices), store))
+            st["log_nuevo"] += cur.rowcount
             conn.commit()
             if n % 50 == 0:
                 print(f"  {n}/{len(by_batch)} tandas…", flush=True)
