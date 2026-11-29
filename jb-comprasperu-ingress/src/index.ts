@@ -19,6 +19,8 @@ export interface Env {
   INGRESS_TARGETS_PER_RUN: string; // tope por vuelta (≤ 45: el plan gratis permite 50 llamadas)
   INGRESS_PER_STORE: string;       // lecturas por tienda en cada vuelta
   INGRESS_MIN_HOURS: string;       // horas antes de volver a leer la misma página
+  INGRESS_TOP_PAGES: string;       // primeras páginas de mayor descuento que van primero (errores de precio)
+  INGRESS_TOP_MINUTES: string;     // cada cuántos minutos se releen esas páginas
   INGRESS_PARALLEL: string;        // lecturas a la vez
   INGRESS_RUNNER?: string;         // "render" (Cloudflare) o "mac" (en la Mac); vacío = todas
 }
@@ -38,6 +40,8 @@ async function run(env: Env) {
       max: intVar(env.INGRESS_TARGETS_PER_RUN, 40),
       perStore: intVar(env.INGRESS_PER_STORE, 1),
       minHours: intVar(env.INGRESS_MIN_HOURS, 1),
+      topPages: intVar(env.INGRESS_TOP_PAGES, 3),
+      topMinutes: intVar(env.INGRESS_TOP_MINUTES, 20),
       parallel: intVar(env.INGRESS_PARALLEL, 6),
       runner: env.INGRESS_RUNNER ?? "",
     }));

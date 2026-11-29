@@ -1,5 +1,6 @@
 import type { Sql } from "../../../../shared/db/client";
 import type { Candidate, ExpiredNotice } from "../../../../shared/types";
+import { MIN_HISTORY_DAYS } from "../../../../shared/utils/real-discount";
 import { MIN_NORMAL_LIST_PRICE } from "../../../../shared/utils/rules";
 import type { EgressRepository } from "../egress.repository";
 
@@ -35,7 +36,13 @@ export class EgressRepositoryImpl implements EgressRepository {
         join sch_core.t_products p on p.id = o.product_id
         left join sch_core.t_categories c on c.slug = p.category_slug
         left join sch_core.t_stores st on st.slug = o.store_slug
-        cross join lateral sch_core.offer_price_stats(o.id, 60) s
+        -- Regla de Christian: historial de la oferta; si tiene menos de 7 días (p. ej. tienda nueva), el del producto
+        -- en todas las tiendas.
+        cross join lateral (
+          select * from sch_core.offer_price_stats(o.id, 60) os where os.history_days >= ${MIN_HISTORY_DAYS}
+          union all
+          select * from sch_core.product_price_stats(o.product_id, 60)
+          limit 1) s
        order by o.price / o.list_price, o.last_seen desc`;
   }
 

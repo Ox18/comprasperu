@@ -84,6 +84,8 @@ Cada decisión con su fecha. Las del 2026-11-28/29 las tomó Wilmer.
   se insiste con ella en esa vuelta. El historial lo arma `capture_offers` por tramos (la regla de siempre).
 - **Mac apagada (2026-11-29).** Mientras no esté prendida: targets sembrados con `--sin-mac` y las 5 tiendas de la Mac en
   `WATCH_SKIP_STORES`. Al prenderla: sembrar sin `--sin-mac` y quitarlas de esa variable.
+- **Primero los errores de precio (2026-11-29).** ingress lee antes que nada, y cada 20 min, las páginas 1 a 3 de
+  «mayor descuento» de cada tienda (sin categoría): ahí salen los errores de precio. El resto, cada hora.
 - **egress en modo prueba no marca ofertas** (solo registra en `t_notification_log` con `mode = dry-run`), así el envío
   real de después no las da por avisadas.
 
@@ -112,6 +114,9 @@ Cada decisión con su fecha. Las del 2026-11-28/29 las tomó Wilmer.
      precio habitual (el que más días tuvo). Sin historial se avisa igual (`sin_historial`) y desde ahí se guarda.
   3. Primera vez, o **solo si el precio baja** ≥ 5 % respecto al último aviso. No hay re-aviso por tiempo.
   4. No se avisa si el mismo producto ya se avisó en otra tienda a igual o menor precio.
+  Si la oferta tiene menos de 7 días de historial (p. ej. tienda nueva como Sodimac), se usa el del producto en todas
+  las tiendas (`product_price_stats`: cada día, el precio más bajo entre tiendas). «🔁 Ya avisado a S/ X» solo sale
+  cuando bajó ≥ 5 % desde ese aviso.
   Cada aviso guarda en `t_notification_log` el motivo (`minimo_60d`, `bajo_habitual`, `sin_historial`), el precio
   habitual, el mínimo, el descuento real y los ids de los mensajes de Telegram.
   La reserva del aviso es atómica en la base (`UPDATE … RETURNING` sobre `t_offers.notified_*`): nunca se
@@ -120,7 +125,9 @@ Cada decisión con su fecha. Las del 2026-11-28/29 las tomó Wilmer.
 - **Telegram sincronizado con la base:** se guarda el `message_id` de cada aviso en `t_notification_log` para
   editarlo después («ya no está en oferta», «bajó a S/ X»). Los avisos ya enviados se cargan una vez desde
   `avisos-enviados.jsonl` (22,267 desde el 25/11).
-- **`jb-comprasperu-summary`:** resumen varias veces al día, en texto y con imagen de los mejores productos.
+- **`jb-comprasperu-summary`:** resumen varias veces al día: **una sola imagen** con el top en orden (foto, título,
+  precio, descuento, tienda) y el texto con los links. La imagen la arma la API de tiendas (`POST /resumen/imagen`,
+  Pillow), porque un Worker gratis no tiene CPU para dibujarla. Si falla, sale solo el texto.
 
 ### Forma de trabajo
 - **Piezas independientes:** cada carpeta tiene su propio `shared/` y no importa archivos de otra.

@@ -6,15 +6,15 @@ export class TelegramProviderApi implements TelegramProvider {
 
   constructor(private readonly token: string, private readonly chatId: string) {}
 
-  async sendSummary(thread: number, photos: string[], text: string): Promise<number[]> {
+  async sendSummary(thread: number, image: Uint8Array | null, text: string): Promise<number[]> {
     const ids: number[] = [];
-    if (photos.length >= 2) {
-      // Si Telegram no puede bajar alguna foto (Ripley, WebP), el álbum falla: se sigue solo con el texto.
-      const album = await this.call("sendMediaGroup", {
-        chat_id: this.chatId, message_thread_id: thread,
-        media: photos.slice(0, 10).map((url) => ({ type: "photo", media: url })),
-      }, false) as { message_id: number }[] | null;
-      for (const m of album ?? []) ids.push(m.message_id);
+    if (image) {
+      const form = new FormData();
+      form.set("chat_id", this.chatId);
+      form.set("message_thread_id", String(thread));
+      form.set("photo", new Blob([image], { type: "image/png" }), "resumen.png");
+      const photo = await this.call("sendPhoto", form, false) as { message_id: number } | null;
+      if (photo) ids.push(photo.message_id);
     }
     const msg = await this.call("sendMessage", {
       chat_id: this.chatId, message_thread_id: thread, parse_mode: "HTML", text,
@@ -24,9 +24,11 @@ export class TelegramProviderApi implements TelegramProvider {
     return ids;
   }
 
-  private async call(method: string, body: unknown, required: boolean): Promise<unknown> {
+  private async call(method: string, body: FormData | object, required: boolean): Promise<unknown> {
+    const form = body instanceof FormData;
     const r = await fetch(`https://api.telegram.org/bot${this.token}/${method}`, {
-      method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body),
+      method: "POST", headers: form ? undefined : { "content-type": "application/json" },
+      body: form ? body : JSON.stringify(body),
       signal: AbortSignal.timeout(30_000),
     });
     const data = (await r.json().catch(() => ({}))) as { ok?: boolean; result?: unknown; description?: string };
