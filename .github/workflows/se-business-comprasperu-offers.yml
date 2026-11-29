@@ -4,7 +4,7 @@ name: se-business-comprasperu-offers
 on:
   pull_request:
     branches: [master]
-    paths: ["se-business-comprasperu-offers/**", ".github/workflows/se-business-comprasperu-offers.yml"]
+    paths: ["se-business-comprasperu-offers/**", ".github/workflows/se-business-comprasperu-offers.yml", "!se-business-comprasperu-offers/CLAUDE.md"]
 
 jobs:
   compilar:

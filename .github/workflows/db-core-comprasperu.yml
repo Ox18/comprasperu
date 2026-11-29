@@ -8,10 +8,10 @@ name: db-core-comprasperu
 on:
   pull_request:
     branches: [master]
-    paths: ["db-core-comprasperu/**", ".github/workflows/db-core-comprasperu.yml", ".github/scripts/liquibase-supabase.sh"]
+    paths: ["db-core-comprasperu/**", ".github/workflows/db-core-comprasperu.yml", ".github/scripts/liquibase-supabase.sh", "!db-core-comprasperu/CLAUDE.md"]
   push:
     branches: [master]
-    paths: ["db-core-comprasperu/**", ".github/workflows/db-core-comprasperu.yml", ".github/scripts/liquibase-supabase.sh"]
+    paths: ["db-core-comprasperu/**", ".github/workflows/db-core-comprasperu.yml", ".github/scripts/liquibase-supabase.sh", "!db-core-comprasperu/CLAUDE.md"]
   workflow_dispatch:
 
 concurrency:

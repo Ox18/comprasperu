@@ -42,5 +42,10 @@ Arquitectura y decisiones: `docs/arquitectura.md`. Arranque y vuelta atrás: `do
 - Probar todo local antes de desplegar y apagar los servidores locales al terminar. Presupuesto de RAM: 10 GB.
 - Registrar lo relevante en `../../proyectos/compras/CONTEXTO.md` (bitácora con fecha).
 
-## Skills de este repo
-`nueva-migracion`, `nueva-tienda`, `probar-local`, `desplegar`, `revisar-salud` (en `.claude/skills/`).
+## Lo que tiene el agente en este repo
+- **Reglas por carpeta:** cada pieza tiene su `CLAUDE.md` con lo propio de ella.
+- **Skills** (`.claude/skills/`): `nueva-migracion`, `nueva-tienda`, `probar-local`, `desplegar`, `revisar-salud`.
+- **Subagentes** (`.claude/agents/`): `revisor-pr` (antes de abrir o mergear), `investigador-tienda` (antes de sumar una
+  tienda), `diagnostico` (cuando algo falla; solo lee).
+- **Hook** (`.claude/hooks/proteger.py`): frena commits o PRs firmados, push a master o force-push, commits en master,
+  mostrar archivos de claves, claves escritas en archivos, editar un sql ya aplicado y pasar a Telegram real.

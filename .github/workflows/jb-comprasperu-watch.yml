@@ -4,7 +4,7 @@ name: jb-comprasperu-watch
 on:
   pull_request:
     branches: [master]
-    paths: ["jb-comprasperu-watch/**", ".github/workflows/jb-comprasperu-watch.yml"]
+    paths: ["jb-comprasperu-watch/**", ".github/workflows/jb-comprasperu-watch.yml", "!jb-comprasperu-watch/CLAUDE.md"]
 
 jobs:
   compilar:

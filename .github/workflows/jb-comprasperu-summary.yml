@@ -4,7 +4,7 @@ name: jb-comprasperu-summary
 on:
   pull_request:
     branches: [master]
-    paths: ["jb-comprasperu-summary/**", ".github/workflows/jb-comprasperu-summary.yml"]
+    paths: ["jb-comprasperu-summary/**", ".github/workflows/jb-comprasperu-summary.yml", "!jb-comprasperu-summary/CLAUDE.md"]
 
 jobs:
   compilar:

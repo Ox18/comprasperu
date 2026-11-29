@@ -13,6 +13,7 @@ services:
     autoDeploy: true   # al mergear a master, solo si cambió su carpeta (buildFilter)
     buildFilter:
       paths: ["se-external-comprasperu-stores/**"]
+      ignoredPaths: ["se-external-comprasperu-stores/CLAUDE.md"]   # cambiar las reglas del agente no reinicia el servicio
     envVars:
       - key: PYTHON_VERSION
         value: "3.13.1"
@@ -36,6 +37,7 @@ services:
     autoDeploy: true   # al mergear a master, solo si cambió su carpeta (buildFilter)
     buildFilter:
       paths: ["se-business-comprasperu-offers/**"]
+      ignoredPaths: ["se-business-comprasperu-offers/CLAUDE.md"]   # cambiar las reglas del agente no reinicia el servicio
     envVars:
       - key: NODE_VERSION
         value: "22"

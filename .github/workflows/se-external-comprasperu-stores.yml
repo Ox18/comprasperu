@@ -4,7 +4,7 @@ name: se-external-comprasperu-stores
 on:
   pull_request:
     branches: [master]
-    paths: ["se-external-comprasperu-stores/**", ".github/workflows/se-external-comprasperu-stores.yml"]
+    paths: ["se-external-comprasperu-stores/**", ".github/workflows/se-external-comprasperu-stores.yml", "!se-external-comprasperu-stores/CLAUDE.md"]
 
 jobs:
   probar:
