@@ -100,6 +100,8 @@ Cada decisión con su fecha. Las del 2026-11-28/29 las tomó Wilmer.
 - **Capas como `se-business-sales`:** features (route, controller, schemas, services, repositories) con
   interfaz + `implements/`, providers, middlewares, shared.
 - **Todo cambio por Pull Request a `master`.** Nada directo.
+- **Un pipeline por pieza (2026-11-29).** Cada carpeta tiene su workflow con filtro de rutas: solo corre el de las
+  carpetas que cambian. Render vuelve a desplegar un servicio solo si cambia su carpeta (`buildFilter`).
 - **Nada se despliega ni arranca** hasta que Wilmer diga «arranca».
 
 ## Plan
@@ -113,4 +115,5 @@ Cada decisión con su fecha. Las del 2026-11-28/29 las tomó Wilmer.
 | 5 | API de tiendas: VTEX, Falabella/Tottus, Ripley, Shopify, HTML (27 tiendas) | hecho (PR #7, #8, #10, #11) |
 | 6 | egress con reglas del bot, envío real y edición; watch por producto; summary con fotos | hecho (PR #12) |
 | 7 | Listo para arrancar: siembra de targets, Render, Mac + túnel, despliegue manual, guía | hecho (PR #13) |
+| 8 | API de tiendas y API Offers publicadas en Render; un pipeline por pieza | hecho (PR #14, #15) |
 | — | **Arranque** (Render, Mac, Cloudflare, Telegram, apagar el bot de la Mac) | espera «arranca»: [arranque.md](arranque.md) |

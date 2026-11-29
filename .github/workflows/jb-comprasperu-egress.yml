@@ -1,0 +1,21 @@
+# jb-comprasperu-egress: compila solo cuando un PR toca su carpeta (o este archivo). Las demás piezas no se ejecutan.
+name: jb-comprasperu-egress
+
+on:
+  pull_request:
+    branches: [master]
+    paths: ["jb-comprasperu-egress/**", ".github/workflows/jb-comprasperu-egress.yml"]
+
+jobs:
+  compilar:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: jb-comprasperu-egress
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm install --no-audit --no-fund
+      - run: npx tsc --noEmit

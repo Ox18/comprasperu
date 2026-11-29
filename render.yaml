@@ -1,5 +1,5 @@
 # Blueprint de Render para la API de tiendas en su rol «render» (tiendas que aceptan servidores).
-# Render lo lee recién cuando se conecta este repo como Blueprint («arranca», ver docs/arranque.md).
+# Publicados el 2026-11-29. Cada servicio se vuelve a desplegar solo si cambia su propia carpeta.
 services:
   - type: web
     name: se-external-comprasperu-stores
@@ -10,7 +10,9 @@ services:
     buildCommand: pip install -r requirements.txt
     startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /health
-    autoDeploy: false
+    autoDeploy: true   # al mergear a master, solo si cambió su carpeta (buildFilter)
+    buildFilter:
+      paths: ["se-external-comprasperu-stores/**"]
     envVars:
       - key: PYTHON_VERSION
         value: "3.13.1"
@@ -31,7 +33,9 @@ services:
     buildCommand: npm ci --no-audit --no-fund && npm run build:node
     startCommand: npm run start:node
     healthCheckPath: /health
-    autoDeploy: false
+    autoDeploy: true   # al mergear a master, solo si cambió su carpeta (buildFilter)
+    buildFilter:
+      paths: ["se-business-comprasperu-offers/**"]
     envVars:
       - key: NODE_VERSION
         value: "22"
