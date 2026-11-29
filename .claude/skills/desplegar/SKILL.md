@@ -21,6 +21,10 @@ curl -s -H "Authorization: Bearer $RK" "https://api.render.com/v1/services/<srv-
 Variables de Render: `PUT /v1/services/<srv-id>/env-vars/<KEY>` con `{"value": ...}` leyendo el valor de
 `~/.config/compras-peru/comprasperu-claves.env`; luego forzar un despliegue.
 
+**Cambiar la dirección de la Mac (túnel) o qué tiendas van a la Mac:** no se despliega, se cambia la base:
+`update sch_core.t_settings set value = '<valor>', updated_at = now() where key in ('stores_mac_url' | 'mac_stores');`
+En menos de un minuto `GET /health` de la API Offers muestra `"ruteo":"bd"`. `value = null` vuelve a las variables.
+
 **Después de desplegar:** `curl <url>/health`, una llamada real con clave y revisar `t_crash_log`.
 
 **Nunca** sin el OK de Wilmer: pasar egress o summary a `SEND_MODE: telegram`, apagar el bot de la Mac, borrar servicios.

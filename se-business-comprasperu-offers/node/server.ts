@@ -14,6 +14,7 @@ const env: Env = {
   STORES_MAC_KEY: process.env.STORES_MAC_KEY,
   MAC_STORES: process.env.MAC_STORES ?? "ripley,falabella",
   OFFERS_API_KEY: process.env.OFFERS_API_KEY,
+  DATABASE_URL: process.env.DATABASE_URL,
 };
 
 const port = Number(process.env.PORT ?? 8788);

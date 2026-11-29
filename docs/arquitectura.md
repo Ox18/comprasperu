@@ -57,6 +57,9 @@ Cada decisión con su fecha. Las del 2026-11-28/29 las tomó Wilmer.
   aceptan servidores) y en la Mac (Ripley, Falabella: Cloudflare devuelve 403 a servidores).
 - **El túnel va entre API Offers y la API de la Mac.** Los jobs siempre llaman a `se-business-comprasperu-offers`;
   si la Mac está apagada queda en `t_crash_log` (`mac_apagada`) y `jb-comprasperu-watch` lo recupera después.
+- **Dirección de la Mac en la base (2026-11-29).** `sch_core.t_settings` guarda `stores_mac_url` y `mac_stores`; la API
+  Offers los lee cada minuto. Si el túnel cambia, se actualiza la fila y no se despliega nada. Sin ajuste o sin base,
+  usa sus variables.
 - **`jb-comprasperu-watch`** vuelve a pedir, por su id en la tienda (`t_offers.external_id`), las ofertas sin
   precio confirmado hoy. Varias veces al día.
 

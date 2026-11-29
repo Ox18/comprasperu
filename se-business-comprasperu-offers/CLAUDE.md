@@ -6,3 +6,5 @@ TS. Adaptador que usan los jobs: manda cada tienda a la API de tiendas de Render
 - Probar: `npx tsc --noEmit && npm run build:node`. Clave de entrada: header `x-api-key` (`OFFERS_API_KEY`).
 - Errores: 400 de la tienda pasa igual; 403/429 se conservan; Mac sin respuesta → 503.
 - Render la vuelve a desplegar sola al mergear si cambia esta carpeta.
+- La dirección de la Mac y sus tiendas salen de `sch_core.t_settings` (`stores_mac_url`, `mac_stores`), con caché de 1 minuto;
+  si no hay ajuste o la base no responde, de `STORES_MAC_URL` / `MAC_STORES`. Base: `DATABASE_URL` (Render) o `HYPERDRIVE`.
