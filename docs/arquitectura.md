@@ -144,5 +144,6 @@ Cada decisión con su fecha. Las del 2026-11-28/29 las tomó Wilmer.
 | 7 | Listo para arrancar: siembra de targets, Render, Mac + túnel, despliegue manual, guía | hecho (PR #13) |
 | 8 | API de tiendas y API Offers publicadas en Render; un pipeline por pieza | hecho (PR #14, #15) |
 | 9 | 11 tiendas recuperadas (36 en total, Marathon incluida) y dirección de la Mac desde la base | hecho (PR #18, #19) |
-| 10 | Jobs desplegados en Cloudflare (parulitotv), egress y summary en modo prueba; Mac apagada | hecho (PR #23) |
+| 10 | Jobs desplegados en Cloudflare (parulitotv); Mac apagada | hecho (PR #23) |
+| 11 | egress y summary mandan al grupo; bot y resumen de la Mac apagados (sus avisos cargados) | hecho (PR #24) |
 | — | **Arranque** (Render, Mac, Cloudflare, Telegram, apagar el bot de la Mac) | espera «arranca»: [arranque.md](arranque.md) |
