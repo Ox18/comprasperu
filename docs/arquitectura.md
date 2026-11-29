@@ -66,7 +66,8 @@ Cada decisión con su fecha. Las del 2026-11-28/29 las tomó Wilmer.
 - **Tiendas recuperadas (2026-11-29).** Antes de darlas por perdidas se revisaron las 15 que nadie leía
   (evidencia en `proyectos/compras/evidencias/2026-11-29-examen-tiendas/`). Se suman 10, todas sin saltar protecciones:
   Sodimac (misma plataforma que Falabella), Vivanda (plataforma «cord», 24 por dirección), The North Face y Guess
-  (Magento, sale por mayor descuento), EFE y La Curacao (Magento, página de ofertas; su robots.txt prohíbe ordenar),
+  (Magento, sale por mayor descuento), EFE y La Curacao (Magento, página de ofertas; su robots.txt prohíbe ordenar; responden 426 a Render, así que
+  van por la Mac),
   Inkafarma y Mifarma (el buscador Algolia de su web, con su clave pública), Puma (Salesforce PWA) e Implementos
   (API pública; sin precio tachado, solo historial). Quedan fuera: Adidas (anti-robot de Akamai) y Marathon (desafío
   de Cloudflare), que no se evaden; Mercado Libre, que necesita una app y su token en developers.mercadolibre.com.pe;

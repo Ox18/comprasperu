@@ -7,8 +7,8 @@
     "STORES_RENDER_URL": "https://se-external-comprasperu-stores.onrender.com",
     // La Mac aún no tiene túnel: mientras tanto ripley y falabella responden 503 «stores-mac no responde».
     "STORES_MAC_URL": "http://127.0.0.1:8032",
-    // Tiendas que bloquean servidores: van a la Mac por Cloudflare Tunnel.
-    "MAC_STORES": "ripley,falabella"
+    // Tiendas que bloquean servidores: van a la Mac por Cloudflare Tunnel (EFE y La Curacao responden 426 a Render).
+    "MAC_STORES": "ripley,falabella,efe,curacao"
   }
   // Secretos (wrangler secret put): STORES_RENDER_KEY y STORES_MAC_KEY (claves de las APIs de tiendas) y
   // OFFERS_API_KEY (la que usan los jobs). Al arrancar, STORES_RENDER_URL y STORES_MAC_URL pasan a las direcciones reales.
