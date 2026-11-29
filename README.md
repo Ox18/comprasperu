@@ -11,6 +11,25 @@ Diagrama y decisiones: [docs/arquitectura.md](docs/arquitectura.md).
 ## Carpetas
 
 Nombres con la convención tipo-capa-dominio (`db-`, `se-business-`, `se-external-`, `jb-`, `st-`).
+**Cada carpeta es independiente:** tiene su propio `package.json` / `requirements.txt` y su propio `shared/`,
+y ninguna importa archivos de otra. Se prueba y se despliega sola.
+
+Estructura interna de cada servicio y job (como `se-business-sales`):
+
+```
+src/ (o app/ en Python)
+├── index.ts | main.py      arranque (cron o HTTP) y armado de dependencias
+├── routes.ts               solo en APIs
+├── features/<feature>/
+│   ├── route · controller · schemas/      solo en APIs
+│   ├── services/<x>.service.ts            interfaz
+│   │   └── implements/<x>.service.impl.ts
+│   └── repositories/<x>.repository.ts     interfaz (PostgreSQL)
+│       └── implements/<x>.repository.impl.ts
+├── providers/              servicios externos (API de tiendas, Telegram): interfaz + api/ o implements/ + mappers/
+├── middlewares/            clave de acceso
+└── shared/                 db, types, errors, utils (solo de esta carpeta)
+```
 
 | Carpeta | Qué es | Dónde corre |
 |---|---|---|
