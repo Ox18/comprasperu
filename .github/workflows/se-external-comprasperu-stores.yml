@@ -1,0 +1,21 @@
+# se-external-comprasperu-stores: pruebas en cada PR que la toque. (El despliegue en Render se agrega al «arranca».)
+name: se-external-comprasperu-stores
+
+on:
+  pull_request:
+    branches: [master]
+    paths: ["se-external-comprasperu-stores/**", ".github/workflows/se-external-comprasperu-stores.yml"]
+
+jobs:
+  probar:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: se-external-comprasperu-stores
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt pytest
+      - run: python -m pytest -q tests

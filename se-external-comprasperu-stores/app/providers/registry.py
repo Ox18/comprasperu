@@ -1,11 +1,14 @@
-"""Tienda → proveedor. Paso 3 del plan: se agregan aquí al migrar cada lector desde el bot actual
-(www-compras/backend/app/scrapers y app/catalogo.py)."""
+"""Tienda → proveedor según su plataforma. Se agregan plataformas a medida que se migran los lectores."""
 from __future__ import annotations
 
+from app.providers.implements.vtex_provider import VtexProvider
 from app.providers.store_provider import StoreProvider
+from app.shared.stores import STORES
 
-PROVIDERS: dict[str, StoreProvider] = {}
+_BY_PLATFORM = {"vtex": VtexProvider}
 
 
 def get_provider(store: str) -> StoreProvider | None:
-    return PROVIDERS.get(store)
+    cfg = STORES.get(store)
+    cls = _BY_PLATFORM.get(cfg.platform) if cfg else None
+    return cls(cfg) if cls else None

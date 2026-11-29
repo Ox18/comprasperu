@@ -109,6 +109,6 @@ Cada decisión con su fecha. Las del 2026-11-28/29 las tomó Wilmer.
 | 3 | Migrar `public` → `sch_core` (el origen es la tienda) | hecho (PR #4) |
 | 3b | Filtros en `t_capture_targets`, ids de Telegram, aviso solo si baja, descuento real contra historial | en curso (PR #5) |
 | 4 | Cargar los avisos ya enviados a Telegram | pendiente |
-| 5 | Lectores de tiendas en `se-external-comprasperu-stores` (`/ofertas` con filtros, `/producto`) | pendiente |
+| 5 | Lectores de tiendas en `se-external-comprasperu-stores` (`/ofertas` con filtros, `/producto`) | VTEX en PR #7; faltan Falabella/Tottus, Ripley, Shopify, HTML |
 | 6 | `jb-comprasperu-summary`; `egress` con envío real y edición de mensajes | pendiente |
 | 7 | Túnel de Cloudflare para la Mac, despliegue y apagar el vigilante | pendiente («arranca») |
