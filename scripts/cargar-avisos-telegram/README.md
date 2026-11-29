@@ -18,3 +18,13 @@ COMPRAS_DB_URL=postgresql://... python cargar.py --archivo avisos-enviados.jsonl
 
 Se puede correr varias veces: solo agrega lo nuevo. `normalizacion/` es una copia de `categorize.py` y
 `matching.py` del comparador (misma clave de producto que usará la API de tiendas).
+
+## `cargar_vistos.py` (lista de «ya vistos» del bot)
+
+El bot también guardaba `avisados-local.json` (claves `tienda:id` y `t:<título>`, 30 días). Algunos avisos solo están
+ahí (p. ej. los del 25/11 por la noche). `cargar_vistos.py` marca esas ofertas como avisadas (por id o por título sin
+tildes, signos ni colores) para que egress no las repita. Corrido el 2026-11-29: 1,364 ofertas.
+
+```
+COMPRAS_DB_URL=postgresql://... python cargar_vistos.py --archivo avisados-local.json [--dry-run]
+```
