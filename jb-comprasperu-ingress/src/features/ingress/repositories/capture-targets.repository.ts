@@ -1,9 +1,20 @@
 import type { CaptureTarget } from "../../../shared/types";
 
+export interface TakeOptions {
+  /** Tope de lecturas por vuelta (bajo el límite de 50 llamadas del plan gratis de Workers). */
+  max: number;
+  /** Lecturas por tienda en cada vuelta: así todas las tiendas avanzan a la vez. */
+  perStore: number;
+  /** Horas mínimas antes de volver a leer la misma lectura (las tiendas chicas no se leen cada pocos minutos). */
+  minHours: number;
+  /** Solo las de este lado ("render" en Cloudflare, "mac" en la Mac); vacío = todas. */
+  runner: string;
+}
+
 export interface CaptureTargetsRepository {
-  /** Reserva N búsquedas (marca last_run_at) para que dos ejecuciones no tomen la misma.
-   *  onlyStale = solo las que no se leyeron bien en las últimas 20 h. */
-  take(n: number, onlyStale: boolean): Promise<CaptureTarget[]>;
+  /** Reserva lecturas (marca last_run_at) para que dos ejecuciones no tomen la misma: hasta perStore por tienda,
+   *  las más atrasadas de cada una. */
+  take(o: TakeOptions): Promise<CaptureTarget[]>;
   markOk(id: number, count: number): Promise<void>;
   markError(id: number, message: string): Promise<void>;
 }

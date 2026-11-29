@@ -1,19 +1,27 @@
 import type { Sql } from "../../../../shared/db/client";
 import type { CaptureTarget } from "../../../../shared/types";
-import type { CaptureTargetsRepository } from "../capture-targets.repository";
+import type { CaptureTargetsRepository, TakeOptions } from "../capture-targets.repository";
 
 export class CaptureTargetsRepositoryImpl implements CaptureTargetsRepository {
   constructor(private readonly sql: Sql) {}
 
-  take(n: number, onlyStale: boolean): Promise<CaptureTarget[]> {
+  take(o: TakeOptions): Promise<CaptureTarget[]> {
     return this.sql<CaptureTarget[]>`
       update sch_core.t_capture_targets t set last_run_at = now()
        where t.id in (
          select id from sch_core.t_capture_targets
-          where active
-            and (${!onlyStale} or last_ok_at is null or last_ok_at < now() - interval '20 hours')
-          order by last_run_at nulls first, id
-          limit ${n}
+          where id in (
+            select id from (
+              select id, last_run_at,
+                     row_number() over (partition by store_slug order by last_run_at nulls first, id) as n
+                from sch_core.t_capture_targets
+               where active
+                 and (${o.runner} = '' or runner = ${o.runner})
+                 and (last_run_at is null or last_run_at < now() - make_interval(hours => ${o.minHours}))
+            ) x
+            where n <= ${o.perStore}
+            order by last_run_at nulls first, id
+            limit ${o.max})
           for update skip locked)
       returning t.id, t.store_slug, t.term, t.filter, t.page, t.runner`;
   }

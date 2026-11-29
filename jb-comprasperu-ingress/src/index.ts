@@ -1,6 +1,7 @@
 /**
- * jb-comprasperu-ingress (cada minuto): pide a la API Offers unas pocas páginas filtradas (tienda + filtro + página,
- * con categoría si la tienda la necesita) y las guarda con capture_offers(): producto, oferta e historial si cambió.
+ * jb-comprasperu-ingress (cada minuto): toma hasta 2 lecturas de CADA tienda (tienda + filtro + página o categoría) y
+ * las pide a la vez a la API Offers, así todas las tiendas avanzan juntas. Una misma página no se repite antes de
+ * INGRESS_MIN_HOURS. Guarda con capture_offers() (historial por tramos).
  */
 import { CaptureTargetsRepositoryImpl } from "./features/ingress/repositories/implements/capture-targets.repository.impl";
 import { JobRunsRepositoryImpl } from "./features/ingress/repositories/implements/job-runs.repository.impl";
@@ -15,7 +16,11 @@ export interface Env {
   HYPERDRIVE: Hyperdrive;
   OFFERS_API_URL: string;   // se-business-comprasperu-offers
   OFFERS_API_KEY?: string;  // secreto
-  INGRESS_TARGETS_PER_RUN: string;
+  INGRESS_TARGETS_PER_RUN: string; // tope por vuelta (≤ 45: el plan gratis permite 50 llamadas)
+  INGRESS_PER_STORE: string;       // lecturas por tienda en cada vuelta
+  INGRESS_MIN_HOURS: string;       // horas antes de volver a leer la misma página
+  INGRESS_PARALLEL: string;        // lecturas a la vez
+  INGRESS_RUNNER?: string;         // "render" (Cloudflare) o "mac" (en la Mac); vacío = todas
 }
 
 const offersApi = (env: Env) => new OffersProviderApi({ baseUrl: env.OFFERS_API_URL, apiKey: env.OFFERS_API_KEY });
@@ -29,7 +34,13 @@ async function run(env: Env) {
       new OffersRepositoryImpl(sql),
       offersApi(env),
       (entry) => runs.crash(runId, "ingress", entry),
-    ).run(intVar(env.INGRESS_TARGETS_PER_RUN, 2)));
+    ).run({
+      max: intVar(env.INGRESS_TARGETS_PER_RUN, 40),
+      perStore: intVar(env.INGRESS_PER_STORE, 1),
+      minHours: intVar(env.INGRESS_MIN_HOURS, 1),
+      parallel: intVar(env.INGRESS_PARALLEL, 6),
+      runner: env.INGRESS_RUNNER ?? "",
+    }));
   } finally {
     await sql.end({ timeout: 5 });
   }
