@@ -10,12 +10,19 @@ Diagrama y decisiones: [docs/arquitectura.md](docs/arquitectura.md).
 
 ## Carpetas
 
+Nombres con la convención tipo-capa-dominio (`db-`, `se-business-`, `se-external-`, `jb-`, `st-`).
+
 | Carpeta | Qué es | Dónde corre |
 |---|---|---|
-| `api/` | API que lee las tiendas. Un solo código con dos roles: `render` (tiendas que aceptan servidores) y `mac` (Ripley, Falabella: bloquean servidores). Endpoints: `GET /ofertas?tienda&filtro&limite&page` y `GET /producto?tienda&id`. | Render y MacBook |
-| `jobs/` | Cloudflare Worker con los jobs por cron: `ingress`, `egress`, `watch`, `resumen`. Incluye **API Offers**, el adaptador que decide si llamar a la API de Render o a la de la Mac (por Cloudflare Tunnel). | Cloudflare |
-| `db/` | Esquema de Supabase con Liquibase (cambios versionados, nunca a mano). | — |
-| `scripts/` | Cargas únicas, por ejemplo los avisos ya enviados a Telegram. | Local |
+| `db-core-comprasperu/` | Esquema de Supabase (PostgreSQL) con Liquibase: cambios versionados, nunca a mano. | — |
+| `se-business-comprasperu-offers/` | **API Offers**: el adaptador que usan los jobs. Recibe tienda, filtro, límite y página, y llama a la API de Render o a la de la Mac (por Cloudflare Tunnel). | Cloudflare |
+| `se-external-comprasperu-stores/` | **API de tiendas**: habla directo con cada tienda. Un código, dos roles: `render` (tiendas que aceptan servidores) y `mac` (Ripley, Falabella). | Render y MacBook |
+| `jb-comprasperu-ingress/` | Captura ofertas por filtros y las guarda (`capture_offers`). | Cloudflare (cron) |
+| `jb-comprasperu-egress/` | Guarda el histórico y avisa por Telegram, sin repetir (idempotencia en Supabase). | Cloudflare (cron) |
+| `jb-comprasperu-watch/` | Vuelve a consultar, por su id, los productos sin precio de hoy. Varias veces al día. | Cloudflare (cron) |
+| `jb-comprasperu-summary/` | Resumen con imagen en Telegram varias veces al día. | Cloudflare (cron) |
+| `st-comprasperu-web/` | Web del comparador. | Cloudflare Pages |
+| `scripts/` | Cargas únicas (avisos ya enviados a Telegram). | Local |
 | `docs/` | Arquitectura y decisiones. | — |
 
 ## Reglas

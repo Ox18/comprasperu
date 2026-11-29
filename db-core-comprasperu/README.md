@@ -29,7 +29,7 @@ Mientras se use Liquibase, la API no debería crear tablas sola (`create_all` en
 1. `api-compras` en dos roles (sin base de datos):
    `CAPTURE_ROLE=render CAPTURE_STORES=oechsle,plazavea,promart uvicorn app.capture_api:app --port 8031`
    `CAPTURE_ROLE=mac CAPTURE_STORES=ripley CAPTURE_KEY=… uvicorn app.capture_api:app --port 8032`
-2. Jobs: en `jobs/`, con la clave en `.dev.vars` (`MAC_API_KEY=…`):
+2. Jobs: en cada `jb-comprasperu-*/`, con la clave en `.dev.vars` (`MAC_API_KEY=…`):
    `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE=postgres://…/compras_poc npx wrangler dev --test-scheduled`
 3. Disparar: `curl "http://127.0.0.1:8787/__scheduled?cron=*+*+*+*+*"` (ingress), `cron=*/2+*+*+*+*` (egress),
    `cron=0+11+*+*+*` (watcher). En el POC egress no llama a Telegram (`SEND_MODE=dry-run`).
