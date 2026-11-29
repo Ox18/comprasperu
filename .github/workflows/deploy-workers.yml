@@ -1,0 +1,33 @@
+# Despliegue de un Worker (jobs o API Offers). SOLO a mano (Actions → Run workflow): nunca en cada merge.
+# Secretos necesarios en el repo: CLOUDFLARE_API_TOKEN y CLOUDFLARE_ACCOUNT_ID (se crean al «arranca»).
+name: deploy-workers
+
+on:
+  workflow_dispatch:
+    inputs:
+      pieza:
+        description: Qué desplegar
+        required: true
+        type: choice
+        options: [se-business-comprasperu-offers, jb-comprasperu-ingress, jb-comprasperu-egress, jb-comprasperu-watch, jb-comprasperu-summary]
+
+jobs:
+  desplegar:
+    runs-on: ubuntu-latest
+    environment: cloudflare
+    defaults:
+      run:
+        working-directory: ${{ inputs.pieza }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm install --no-audit --no-fund
+      - run: npx tsc --noEmit
+      - name: Revisar que no quede el id de Hyperdrive de ejemplo
+        run: "! grep -q REEMPLAZAR-AL-ARRANCAR wrangler.jsonc"
+      - run: npx wrangler deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

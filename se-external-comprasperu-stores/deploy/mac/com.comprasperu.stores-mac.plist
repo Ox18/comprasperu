@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- API de tiendas en la Mac (rol «mac»: Ripley y Falabella). Copiar a ~/Library/LaunchAgents al arrancar.
+     La clave se lee de ~/.config/compras-peru/stores-mac.env (CAPTURE_KEY=...), nunca va en este archivo. -->
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.comprasperu.stores-mac</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/usr/bin/caffeinate</string><string>-i</string><string>-s</string>
+    <string>/bin/zsh</string><string>-c</string>
+    <string>set -a; source ~/.config/compras-peru/stores-mac.env; set +a; cd ~/Documents/workspace-empresa/compras/repositorios/comprasperu/se-external-comprasperu-stores &amp;&amp; exec .venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8032</string>
+  </array>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>CAPTURE_ROLE</key><string>mac</string>
+    <key>CAPTURE_STORES</key><string>ripley,falabella</string>
+  </dict>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><true/>
+  <key>ProcessType</key><string>Interactive</string>
+  <key>StandardOutPath</key><string>/tmp/comprasperu-stores-mac.log</string>
+  <key>StandardErrorPath</key><string>/tmp/comprasperu-stores-mac.log</string>
+</dict>
+</plist>

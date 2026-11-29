@@ -5,7 +5,7 @@
   "compatibility_date": "2026-09-23",
   "compatibility_flags": ["nodejs_compat"],
   // Supabase por Hyperdrive. En local: CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE (no se escribe aquí).
-  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "poc-local" }],
+  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "REEMPLAZAR-AL-ARRANCAR" }],
   "triggers": { "crons": ["*/2 * * * *"] }, // cada 2 minutos; dry-run = no llama a Telegram
   "vars": { "SEND_MODE": "dry-run", "MIN_DISCOUNT_PCT": "30", "MAX_NOTICES_PER_RUN": "6" }
   // Secretos (wrangler secret put): TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID. SEND_MODE=telegram solo al arrancar.

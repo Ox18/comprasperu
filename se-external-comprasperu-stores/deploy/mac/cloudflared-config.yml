@@ -1,0 +1,9 @@
+# Túnel de Cloudflare: expone la API de tiendas de la Mac (127.0.0.1:8032) para que API Offers la llame.
+# La API exige la clave (x-capture-key); además se puede proteger con Cloudflare Access.
+# Al arrancar: cloudflared tunnel create comprasperu-mac  → reemplazar <ID-DEL-TUNEL> y el hostname.
+tunnel: <ID-DEL-TUNEL>
+credentials-file: /Users/x/.cloudflared/<ID-DEL-TUNEL>.json
+ingress:
+  - hostname: stores-mac.<tu-dominio>
+    service: http://127.0.0.1:8032
+  - service: http_status:404

@@ -9,5 +9,6 @@
     // Tiendas que bloquean servidores: van a la Mac por Cloudflare Tunnel.
     "MAC_STORES": "ripley,falabella"
   }
-  // Secretos (wrangler secret put): STORES_MAC_KEY (clave del túnel) y OFFERS_API_KEY (la que usan los jobs).
+  // Secretos (wrangler secret put): STORES_RENDER_KEY y STORES_MAC_KEY (claves de las APIs de tiendas) y
+  // OFFERS_API_KEY (la que usan los jobs). Al arrancar, STORES_RENDER_URL y STORES_MAC_URL pasan a las direcciones reales.
 }

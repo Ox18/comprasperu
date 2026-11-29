@@ -5,7 +5,7 @@
   "compatibility_date": "2026-09-23",
   "compatibility_flags": ["nodejs_compat"],
   // Supabase por Hyperdrive. En local: CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE (no se escribe aquí).
-  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "poc-local" }],
+  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "REEMPLAZAR-AL-ARRANCAR" }],
   "triggers": { "crons": ["0 12,16,20,0 * * *"] }, // 7, 11, 15 y 19 h de Lima
   "vars": { "OFFERS_API_URL": "http://127.0.0.1:8788", "WATCHER_TARGETS_PER_RUN": "10", "WATCH_PRODUCTS_PER_RUN": "60",
             "WATCH_SKIP_STORES": "platanitos,nike,coliseum,newbalance,converse",

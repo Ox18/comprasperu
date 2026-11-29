@@ -23,13 +23,14 @@ export interface Env {
   STORES_RENDER_URL: string;
   STORES_MAC_URL: string;
   STORES_MAC_KEY?: string;
+  STORES_RENDER_KEY?: string;
   MAC_STORES: string;
   OFFERS_API_KEY?: string;
 }
 
 function buildRoutes(env: Env): Route[] {
   const router = new StoresRouter(
-    new StoresProviderApi("stores-render", env.STORES_RENDER_URL),
+    new StoresProviderApi("stores-render", env.STORES_RENDER_URL, env.STORES_RENDER_KEY),
     new StoresProviderApi("stores-mac", env.STORES_MAC_URL, env.STORES_MAC_KEY),
     env.MAC_STORES,
   );

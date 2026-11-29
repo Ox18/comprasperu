@@ -1,0 +1,22 @@
+# Blueprint de Render para la API de tiendas en su rol «render» (tiendas que aceptan servidores).
+# Render lo lee recién cuando se conecta este repo como Blueprint («arranca», ver docs/arranque.md).
+services:
+  - type: web
+    name: se-external-comprasperu-stores
+    runtime: python
+    plan: free
+    region: ohio
+    rootDir: se-external-comprasperu-stores
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    autoDeploy: false
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.13.1"
+      - key: CAPTURE_ROLE
+        value: render
+      - key: CAPTURE_STORES
+        value: plazavea,wong,metro,promart,oechsle,footloose,renzocosta,underarmour,reebok,levis,calvinklein,tottus,vans,columbia,hushpuppies,viale,dunkelvolk,oakley,platanitos,nike,coliseum,newbalance,converse
+      - key: CAPTURE_KEY
+        sync: false   # la misma que STORES_RENDER_KEY de API Offers; se escribe en el panel de Render
