@@ -38,8 +38,9 @@ Arquitectura y decisiones: `docs/arquitectura.md`. Arranque y vuelta atrás: `do
 - **Base:** un cambio = un archivo nuevo en `db-core-comprasperu/sql/` con `--rollback`. Nunca editar uno ya aplicado
   (salvo `004-funciones.sql`, que es `runOnChange`). Nunca cambiar la base a mano.
 - **Historial solo cuando cambia el precio** (intervalos `valid_from` → `last_seen_on`). No gastar espacio.
-- **Telegram:** nunca mandar mensajes de prueba al grupo sin que se pida. egress y summary siguen en `SEND_MODE: dry-run`
-  hasta que Wilmer diga «arranca».
+- **Telegram:** egress y summary mandan al grupo real desde el 2026-11-29 (PR #24, `SEND_MODE` en `telegram`).
+  Nunca mandar mensajes de prueba al grupo sin que se pida: en local, siempre `--var SEND_MODE:dry-run`.
+  Cambiar `SEND_MODE` (volver a `dry-run` es la vuelta atrás) solo con el OK de Wilmer.
 - **Cada falla se guarda** en `sch_core.t_crash_log`; cada vuelta de job en `sch_core.t_job_runs`.
 - No evadir bloqueos de las tiendas (403/429): se registran como `bloqueo` y se respeta el límite.
 - Probar todo local antes de desplegar y apagar los servidores locales al terminar. Presupuesto de RAM: 10 GB.

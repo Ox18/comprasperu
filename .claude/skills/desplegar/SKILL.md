@@ -27,5 +27,6 @@ En menos de un minuto `GET /health` de la API Offers muestra `"ruteo":"bd"`. `va
 
 **Después de desplegar:** `curl <url>/health`, una llamada real con clave y revisar `t_crash_log`.
 
-**Nunca** sin el OK de Wilmer: pasar egress o summary a `SEND_MODE: telegram`, apagar el bot de la Mac, borrar servicios.
+**Nunca** sin el OK de Wilmer: cambiar `SEND_MODE` de egress o summary (hoy en `telegram`, envío real al grupo),
+volver a prender el bot de la Mac, borrar servicios.
 Vuelta atrás: ver `docs/arranque.md`.

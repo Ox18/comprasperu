@@ -15,7 +15,8 @@ Revisa, en este orden, y reporta solo lo que de verdad esté mal (archivo:línea
 4. **Historial:** nada que guarde precio repetido; todo pasa por `sch_core.capture_offers`.
 5. **Fallas:** todo error de job queda en `t_crash_log` con su tipo; `runJob` siempre cierra `t_job_runs`.
 6. **Secretos:** ninguna clave, conexión o token en el diff ni en logs (`console.log` de env, `print` de URLs con clave).
-7. **Telegram:** `SEND_MODE` sigue en `dry-run` salvo que el PR sea el del «arranca». Temas y formato sin cambios no pedidos.
+7. **Telegram:** egress y summary mandan al grupo real (`SEND_MODE` en `telegram` desde el 2026-11-29). Ningún PR cambia
+   `SEND_MODE` salvo que Wilmer lo pida (volver a `dry-run` es la vuelta atrás). Temas y formato sin cambios no pedidos.
 8. **Firmas:** ni commits ni PR con `Co-Authored-By` ni menciones del asistente.
 9. **Pruebas:** si toca la API de tiendas, `pytest`; si toca TS, `npx tsc --noEmit` en esa carpeta. Córrelas.
 
