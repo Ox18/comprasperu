@@ -13,8 +13,8 @@ Arquitectura y decisiones: `docs/arquitectura.md`. Arranque y vuelta atrás: `do
 | `se-external-comprasperu-stores/` | API de tiendas (Python/FastAPI), roles `render` y `mac` | Render · Mac por túnel |
 | `se-business-comprasperu-offers/` | API Offers (TS): elige Render o Mac según la tienda | Render (Node) · también Worker |
 | `se-business-comprasperu-web/` | API de la web compras-peru.pages.dev (TS): búsqueda, detalle e historial | Render (Node) |
-| `st-comprasperu-web/` | Web compras-peru.pages.dev (React/Vite); antes en `compras-comparador/frontend` | Cloudflare Pages (a mano: `deploy-web`) |
-| `jb-comprasperu-{ingress,egress,watch,summary}/` | Jobs (TS, cron) | Cloudflare Workers |
+| `st-comprasperu-web/` | Web compras-peru.pages.dev (React/Vite); antes en `compras-comparador/frontend`. `redirect/`: Worker que manda el workers.dev viejo a la web | Cloudflare Pages + Worker, cuenta wdelgadoalama (a mano) |
+| `jb-comprasperu-{ingress,egress,watch,summary}/` | Jobs (TS, cron): ingress y egress cada minuto, watch cada 30 min, summary cada hora | Cloudflare Workers, cuenta parulitotv |
 | `scripts/` | Cargas locales (`sembrar-targets`, `cargar-avisos-telegram`) | Local |
 
 - **Ninguna carpeta importa archivos de otra.** Si algo se comparte, se copia en el `shared/` de cada una.
@@ -38,12 +38,16 @@ Arquitectura y decisiones: `docs/arquitectura.md`. Arranque y vuelta atrás: `do
 - **Base:** un cambio = un archivo nuevo en `db-core-comprasperu/sql/` con `--rollback`. Nunca editar uno ya aplicado
   (salvo `004-funciones.sql`, que es `runOnChange`). Nunca cambiar la base a mano.
 - **Historial solo cuando cambia el precio** (intervalos `valid_from` → `last_seen_on`). No gastar espacio.
-- **Telegram:** nunca mandar mensajes de prueba al grupo sin que se pida. egress y summary siguen en `SEND_MODE: dry-run`
-  hasta que Wilmer diga «arranca».
+- **Telegram:** nunca mandar mensajes de prueba al grupo sin que se pida. egress y summary mandan al grupo real desde
+  2026-11-29 (`SEND_MODE: telegram`); para probar en local, siempre `--var SEND_MODE:dry-run`.
 - **Cada falla se guarda** en `sch_core.t_crash_log`; cada vuelta de job en `sch_core.t_job_runs`.
 - No evadir bloqueos de las tiendas (403/429): se registran como `bloqueo` y se respeta el límite.
 - Probar todo local antes de desplegar y apagar los servidores locales al terminar. Presupuesto de RAM: 10 GB.
 - Registrar lo relevante en `../../proyectos/compras/CONTEXTO.md` (bitácora con fecha).
+
+## Diagrama
+`docs/arquitectura.mmd` → `docs/arquitectura.png` (README) y el bloque de `docs/arquitectura.md`. Si cambia una pieza,
+actualizar los tres: `npx @mermaid-js/mermaid-cli@11.4.2 -p <config con el Chrome del sistema> -i docs/arquitectura.mmd -o docs/arquitectura.png -w 2400 -b white`.
 
 ## Lo que tiene el agente en este repo
 - **Reglas por carpeta:** cada pieza tiene su `CLAUDE.md` con lo propio de ella.

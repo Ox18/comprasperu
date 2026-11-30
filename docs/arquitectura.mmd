@@ -1,46 +1,73 @@
-flowchart LR
-  subgraph JOBS["Cloudflare Workers (cron)"]
-    ING["jb-comprasperu-ingress<br/>tienda + filtro + página"]
-    EGR["jb-comprasperu-egress<br/>histórico + aviso Telegram"]
-    WAT["jb-comprasperu-watch<br/>productos sin precio de hoy"]
-    RES["jb-comprasperu-summary<br/>texto + imagen, varias veces al día"]
+flowchart TB
+  USER(["👤 Usuarios"])
+
+  subgraph WEBCF["Cloudflare · cuenta wdelgadoalama"]
+    direction TB
+    REDIR["compras-peru (Worker)<br/>st-comprasperu-web/redirect<br/>workers.dev → pages.dev"]
+    WEBSITE[["st-comprasperu-web<br/>Pages · compras-peru.pages.dev<br/>inicio · buscar · detalle"]]
+    REDIR --> WEBSITE
   end
 
-  OFF["se-business-comprasperu-offers<br/>API Offers (adaptador)<br/>/ofertas?tienda&filtro&limite&page<br/>/producto?tienda&id<br/>/buscar?tienda&q"]
+  subgraph RENDER["Render (se redespliega solo la carpeta que cambia)"]
+    direction TB
+    WEBAPI["se-business-comprasperu-web<br/>API de la web<br/>/api/products · /api/products/:id<br/>/api/stores · /api/categories<br/>/api/img · /api/alerts"]
+    OFF["se-business-comprasperu-offers<br/>API Offers (adaptador)<br/>/ofertas · /producto · /buscar"]
+    API["se-external-comprasperu-stores · rol render<br/>/ofertas · /producto · /categorias · /buscar<br/>/foto · /resumen/imagen"]
+  end
 
-  WEBSITE[["st-comprasperu-web<br/>compras-peru.pages.dev"]]
-  WEBAPI["se-business-comprasperu-web<br/>API de la web (Render)<br/>/api/products?q · /api/products/:id"]
+  subgraph MAC["MacBook (apagada por ahora)"]
+    APIMAC["se-external-comprasperu-stores · rol mac<br/>Ripley, Falabella, EFE,<br/>La Curacao, Marathon"]
+  end
+
+  STORES(["36 tiendas peruanas"])
+
+  subgraph JOBS["Cloudflare Workers (cron) · cuenta parulitotv · Hyperdrive"]
+    direction TB
+    ING["jb-comprasperu-ingress<br/>cada minuto · tienda + filtro + página"]
+    WAT["jb-comprasperu-watch<br/>cada 30 min · productos sin precio de hoy"]
+    EGR["jb-comprasperu-egress<br/>cada minuto · histórico + aviso"]
+    RES["jb-comprasperu-summary<br/>cada hora · top sin repetir"]
+  end
+
+  subgraph DB["db-core-comprasperu · Supabase (sch_core)"]
+    direction TB
+    P[("t_products · t_offers")]
+    H[("t_price_points<br/>solo si cambia")]
+    N[("t_notification_log")]
+    CFG[("t_capture_targets · t_settings · t_job_state<br/>t_job_runs · t_crash_log")]
+    CRON["pg_cron 30 min<br/>refresh_stale_products()"]
+    P --> H
+    CRON --> P
+  end
+
+  TG[["Telegram<br/>temas 🔥 % · 💰 precio<br/>«Resumen del día»"]]
+
+  USER --> REDIR
+  USER --> WEBSITE
   WEBSITE --> WEBAPI
-  WEBAPI -->|"buscar en vivo"| OFF
-  WEBAPI -->|"capture_offers + lee historial"| P
-
-  subgraph RENDER["Render"]
-    API["se-external-comprasperu-stores<br/>rol render<br/>tiendas sin anti-robot"]
-  end
-  subgraph MAC["MacBook"]
-    APIMAC["se-external-comprasperu-stores<br/>rol mac<br/>Ripley, Falabella"]
-  end
-  PROXY["Cloudflare Tunnel + clave"]
+  WEBAPI -->|buscar en vivo| OFF
+  WEBAPI -->|precios e historial| P
+  OFF --> API --> STORES
+  OFF -->|Cloudflare Tunnel| APIMAC --> STORES
 
   ING --> OFF
   WAT --> OFF
-  OFF -->|"tottus, metro, plazavea, oechsle…"| API
-  OFF -->|"ripley, falabella"| PROXY --> APIMAC
-
-  subgraph DB["db-core-comprasperu · Supabase (PostgreSQL)"]
-    P[(products / offers<br/>external_id + url)]
-    H[(price_points<br/>solo si cambia)]
-    N[(notification_log<br/>+ telegram message_id)]
-  end
-
   ING -->|capture_offers| P
   WAT -->|capture_offers| P
-  P --> H
-  EGR -->|nuevos y bajas| P
+  RES -.->|corte · summarized_*| CFG
   EGR --> N
-  EGR -->|sendPhoto| TG[[Telegram]]
-  EGR -.->|editMessage si cambia| TG
-  RES -->|mejores del día| P
-  RES -->|collage| TG
+  EGR -->|aviso con foto| TG
+  RES -->|"pide la imagen"| API
+  RES -->|imagen + links| TG
+  USER -.->|lee| TG
 
-  OLD["avisos ya enviados<br/>(avisos-enviados.jsonl, D1)"] -.->|carga única| P
+  classDef web fill:#ecfccb,stroke:#65a30d,color:#1a2e05
+  classDef render fill:#ede9fe,stroke:#7c3aed,color:#2e1065
+  classDef job fill:#ffedd5,stroke:#ea580c,color:#431407
+  classDef db fill:#dbeafe,stroke:#2563eb,color:#172554
+  classDef ext fill:#f4f4f5,stroke:#71717a,color:#18181b
+  class REDIR,WEBSITE web
+  class WEBAPI,OFF,API,APIMAC render
+  class ING,WAT,EGR,RES job
+  class P,H,N,CFG,CRON db
+  class USER,STORES,TG ext
