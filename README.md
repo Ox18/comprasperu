@@ -1,6 +1,7 @@
 # Compras Perú
 
-Captura ofertas de tiendas peruanas, guarda su historial de precios en Supabase y avisa por Telegram.
+Captura ofertas de 36 tiendas peruanas, guarda su historial de precios en Supabase, avisa por Telegram (avisos al
+minuto y un resumen con imagen cada hora) y las muestra en la web **https://compras-peru.pages.dev**.
 
 La estrategia es **no recorrer tiendas completas**: se leen solo los listados filtrados que la propia tienda
 ofrece (mayor descuento, menor precio, más nuevos, recomendados…) y, varias veces al día, se vuelve a consultar
@@ -10,7 +11,8 @@ cada producto ya capturado que todavía no tiene precio de hoy.
 
 ![Estructura de Compras Perú](docs/arquitectura.png)
 
-Diagrama y decisiones: [docs/arquitectura.md](docs/arquitectura.md). Cómo arrancar: [docs/arranque.md](docs/arranque.md).
+Colores: verde = web · morado = Render · naranja = jobs en Cloudflare · azul = Supabase.
+Diagrama, dónde corre cada pieza y decisiones: [docs/arquitectura.md](docs/arquitectura.md). Cómo arrancar: [docs/arranque.md](docs/arranque.md).
 
 ## Levantar en local
 
@@ -21,6 +23,8 @@ Revisar `ram-presupuesto` antes y apagar todo al terminar (Ctrl-C en cada termin
 | API de tiendas, rol render | 8031 |
 | API de tiendas, rol mac (Ripley, Falabella) | 8032 |
 | API Offers | 8788 |
+| API de la web | 8790 |
+| Web (Vite) | 5174 |
 | Jobs (uno a la vez, o cambiar `--port`) | 8787 |
 
 **1. Base de datos** (Postgres local, BD `db_comprasperu`):
@@ -56,7 +60,16 @@ curl "http://127.0.0.1:8788/ofertas?tienda=plazavea&filtro=descuento&limite=5"
 ```
 También se puede con wrangler: `npm run dev` (puerto 8788).
 
-**4. Jobs** (`jb-comprasperu-ingress`, `-watch`, `-egress`, `-summary`):
+**4. API de la web y la web** (`se-business-comprasperu-web`, `st-comprasperu-web`):
+```bash
+cd se-business-comprasperu-web && npm install && npm run build:node
+DATABASE_URL='postgresql://…' OFFERS_API_URL=http://127.0.0.1:8788 PORT=8790 node dist/server.mjs
+
+cd st-comprasperu-web && npm install
+npm run dev          # http://localhost:5174 (proxy de /api a 8790)
+```
+
+**5. Jobs** (`jb-comprasperu-ingress`, `-watch`, `-egress`, `-summary`):
 
 Darles la conexión a una base **de prueba** en la terminal donde se levanta el job (nunca en un archivo del repo):
 ```bash
@@ -102,13 +115,14 @@ src/ (o app/ en Python)
 | Carpeta | Qué es | Dónde corre |
 |---|---|---|
 | `db-core-comprasperu/` | Esquema de Supabase (PostgreSQL) con Liquibase: cambios versionados, nunca a mano. | — |
-| `se-business-comprasperu-offers/` | **API Offers**: el adaptador que usan los jobs. Recibe tienda, filtro, límite, página y categoría, y llama a la API de Render o a la de la Mac (por Cloudflare Tunnel). | Cloudflare |
-| `se-external-comprasperu-stores/` | **API de tiendas**: habla directo con cada tienda. Un código, dos roles: `render` (tiendas que aceptan servidores) y `mac` (Ripley, Falabella). | Render y MacBook |
-| `jb-comprasperu-ingress/` | Captura ofertas por filtros y las guarda (`capture_offers`). | Cloudflare (cron) |
-| `jb-comprasperu-egress/` | Guarda el histórico y avisa por Telegram, sin repetir (idempotencia en Supabase). | Cloudflare (cron) |
-| `jb-comprasperu-watch/` | Vuelve a consultar, por su id, los productos sin precio de hoy. Varias veces al día. | Cloudflare (cron) |
-| `jb-comprasperu-summary/` | Resumen con imagen en Telegram varias veces al día. | Cloudflare (cron) |
-| `st-comprasperu-web/` | Web del comparador (compras-peru.pages.dev). Lee todo de `se-business-comprasperu-web`. Se publica a mano con Actions → `deploy-web`. | Cloudflare Pages |
+| `se-business-comprasperu-offers/` | **API Offers**: el adaptador que usan los jobs y la web. Recibe tienda, filtro, límite, página y categoría, y llama a la API de Render o a la de la Mac (por Cloudflare Tunnel; dirección en `t_settings`). | Render |
+| `se-external-comprasperu-stores/` | **API de tiendas**: habla directo con cada tienda. Un código, dos roles: `render` (tiendas que aceptan servidores) y `mac` (Ripley, Falabella, EFE, La Curacao, Marathon). También arma la imagen del resumen (`/resumen/imagen`) y entrega fotos que las tiendas bloquean (`/foto`). | Render y MacBook (apagada) |
+| `se-business-comprasperu-web/` | **API de la web**: productos, detalle con historial, tiendas, categorías, fotos (`/api/img`) y alertas. Busca en vivo por API Offers y responde desde la base. | Render |
+| `jb-comprasperu-ingress/` | Captura ofertas por filtros y las guarda (`capture_offers`). Cada minuto. | Cloudflare (cron) |
+| `jb-comprasperu-egress/` | Guarda el histórico y avisa por Telegram, sin repetir (idempotencia en Supabase). Cada minuto. | Cloudflare (cron) |
+| `jb-comprasperu-watch/` | Vuelve a consultar, por su id, los productos sin precio de hoy. Cada 30 min. | Cloudflare (cron) |
+| `jb-comprasperu-summary/` | Resumen cada hora: una imagen con el top (marco de la marca) + links; no repite ofertas. | Cloudflare (cron) |
+| `st-comprasperu-web/` | Web del comparador (compras-peru.pages.dev). Lee todo de `se-business-comprasperu-web`. Se publica a mano con Actions → `deploy-web`. En `redirect/`, el Worker que manda compras-peru.wdelgadoalama.workers.dev a la web. | Cloudflare Pages + Worker |
 | `scripts/` | `cargar-avisos-telegram` (avisos ya enviados) y `sembrar-targets` (qué lee ingress). | Local |
 | `docs/` | Arquitectura y decisiones. | — |
 | `CLAUDE.md`, `.claude/` | Reglas, skills y permisos del agente que trabaja en este repo. | — |

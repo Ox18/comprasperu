@@ -1,52 +1,96 @@
 # Arquitectura
 
+Colores: verde = web (Cloudflare Pages, cuenta wdelgadoalama) · morado = Render · naranja = jobs (Cloudflare, cuenta
+parulitotv) · azul = Supabase. La imagen del README (`arquitectura.png`) se genera de `arquitectura.mmd` con
+`npx @mermaid-js/mermaid-cli` (con el Chrome del sistema).
+
+| Pieza | Dónde | Cada cuánto / cómo se publica |
+|---|---|---|
+| `st-comprasperu-web` | Cloudflare Pages `compras-peru` (wdelgadoalama) | a mano: Actions `deploy-web` o wrangler |
+| `st-comprasperu-web/redirect` | Worker `compras-peru` (wdelgadoalama): workers.dev → pages.dev | a mano con wrangler |
+| `se-business-comprasperu-web` | Render | solo al mergear si cambia su carpeta |
+| `se-business-comprasperu-offers` | Render | solo al mergear si cambia su carpeta |
+| `se-external-comprasperu-stores` | Render (rol render) y Mac (rol mac, apagada) | Render: al mergear si cambia su carpeta |
+| `jb-comprasperu-ingress` | Cloudflare (parulitotv) | cada minuto · Actions `deploy-workers` |
+| `jb-comprasperu-watch` | Cloudflare (parulitotv) | cada 30 min · `deploy-workers` |
+| `jb-comprasperu-egress` | Cloudflare (parulitotv) | cada minuto · `deploy-workers` |
+| `jb-comprasperu-summary` | Cloudflare (parulitotv) | cada hora · `deploy-workers` |
+| `db-core-comprasperu` | Supabase (`sch_core`) + pg_cron cada 30 min | Liquibase al mergear a `master` |
+
 ```mermaid
-flowchart LR
-  subgraph JOBS["Cloudflare Workers (cron)"]
-    ING["jb-comprasperu-ingress<br/>tienda + filtro + página"]
-    EGR["jb-comprasperu-egress<br/>histórico + aviso Telegram"]
-    WAT["jb-comprasperu-watch<br/>productos sin precio de hoy"]
-    RES["jb-comprasperu-summary<br/>texto + imagen, varias veces al día"]
+flowchart TB
+  USER(["👤 Usuarios"])
+
+  subgraph WEBCF["Cloudflare · cuenta wdelgadoalama"]
+    direction TB
+    REDIR["compras-peru (Worker)<br/>st-comprasperu-web/redirect<br/>workers.dev → pages.dev"]
+    WEBSITE[["st-comprasperu-web<br/>Pages · compras-peru.pages.dev<br/>inicio · buscar · detalle"]]
+    REDIR --> WEBSITE
   end
 
-  OFF["se-business-comprasperu-offers<br/>API Offers (adaptador)<br/>/ofertas?tienda&filtro&limite&page<br/>/producto?tienda&id<br/>/buscar?tienda&q"]
+  subgraph RENDER["Render (se redespliega solo la carpeta que cambia)"]
+    direction TB
+    WEBAPI["se-business-comprasperu-web<br/>API de la web<br/>/api/products · /api/products/:id<br/>/api/stores · /api/categories<br/>/api/img · /api/alerts"]
+    OFF["se-business-comprasperu-offers<br/>API Offers (adaptador)<br/>/ofertas · /producto · /buscar"]
+    API["se-external-comprasperu-stores · rol render<br/>/ofertas · /producto · /categorias · /buscar<br/>/foto · /resumen/imagen"]
+  end
 
-  WEBSITE[["st-comprasperu-web<br/>compras-peru.pages.dev"]]
-  WEBAPI["se-business-comprasperu-web<br/>API de la web (Render)<br/>/api/products?q · /api/products/:id"]
+  subgraph MAC["MacBook (apagada por ahora)"]
+    APIMAC["se-external-comprasperu-stores · rol mac<br/>Ripley, Falabella, EFE,<br/>La Curacao, Marathon"]
+  end
+
+  STORES(["36 tiendas peruanas"])
+
+  subgraph JOBS["Cloudflare Workers (cron) · cuenta parulitotv · Hyperdrive"]
+    direction TB
+    ING["jb-comprasperu-ingress<br/>cada minuto · tienda + filtro + página"]
+    WAT["jb-comprasperu-watch<br/>cada 30 min · productos sin precio de hoy"]
+    EGR["jb-comprasperu-egress<br/>cada minuto · histórico + aviso"]
+    RES["jb-comprasperu-summary<br/>cada hora · top sin repetir"]
+  end
+
+  subgraph DB["db-core-comprasperu · Supabase (sch_core)"]
+    direction TB
+    P[("t_products · t_offers")]
+    H[("t_price_points<br/>solo si cambia")]
+    N[("t_notification_log")]
+    CFG[("t_capture_targets · t_settings · t_job_state<br/>t_job_runs · t_crash_log")]
+    CRON["pg_cron 30 min<br/>refresh_stale_products()"]
+    P --> H
+    CRON --> P
+  end
+
+  TG[["Telegram<br/>temas 🔥 % · 💰 precio<br/>«Resumen del día»"]]
+
+  USER --> REDIR
+  USER --> WEBSITE
   WEBSITE --> WEBAPI
-  WEBAPI -->|"buscar en vivo"| OFF
-  WEBAPI -->|"capture_offers + lee historial"| P
-
-  subgraph RENDER["Render"]
-    API["se-external-comprasperu-stores<br/>rol render<br/>tiendas sin anti-robot"]
-  end
-  subgraph MAC["MacBook"]
-    APIMAC["se-external-comprasperu-stores<br/>rol mac<br/>Ripley, Falabella"]
-  end
-  PROXY["Cloudflare Tunnel + clave"]
+  WEBAPI -->|buscar en vivo| OFF
+  WEBAPI -->|precios e historial| P
+  OFF --> API --> STORES
+  OFF -->|Cloudflare Tunnel| APIMAC --> STORES
 
   ING --> OFF
   WAT --> OFF
-  OFF -->|"tottus, metro, plazavea, oechsle…"| API
-  OFF -->|"ripley, falabella"| PROXY --> APIMAC
-
-  subgraph DB["db-core-comprasperu · Supabase (PostgreSQL)"]
-    P[(products / offers<br/>external_id + url)]
-    H[(price_points<br/>solo si cambia)]
-    N[(notification_log<br/>+ telegram message_id)]
-  end
-
   ING -->|capture_offers| P
   WAT -->|capture_offers| P
-  P --> H
-  EGR -->|nuevos y bajas| P
+  RES -.->|corte · summarized_*| CFG
   EGR --> N
-  EGR -->|sendPhoto| TG[[Telegram]]
-  EGR -.->|editMessage si cambia| TG
-  RES -->|mejores del día| P
-  RES -->|collage| TG
+  EGR -->|aviso con foto| TG
+  RES -->|"pide la imagen"| API
+  RES -->|imagen + links| TG
+  USER -.->|lee| TG
 
-  OLD["avisos ya enviados<br/>(avisos-enviados.jsonl, D1)"] -.->|carga única| P
+  classDef web fill:#ecfccb,stroke:#65a30d,color:#1a2e05
+  classDef render fill:#ede9fe,stroke:#7c3aed,color:#2e1065
+  classDef job fill:#ffedd5,stroke:#ea580c,color:#431407
+  classDef db fill:#dbeafe,stroke:#2563eb,color:#172554
+  classDef ext fill:#f4f4f5,stroke:#71717a,color:#18181b
+  class REDIR,WEBSITE web
+  class WEBAPI,OFF,API,APIMAC render
+  class ING,WAT,EGR,RES job
+  class P,H,N,CFG,CRON db
+  class USER,STORES,TG ext
 ```
 
 ## Decisiones
@@ -148,8 +192,10 @@ Cada decisión con su fecha. Las del 2026-11-28/29 las tomó Wilmer.
 - **Telegram sincronizado con la base:** se guarda el `message_id` de cada aviso en `t_notification_log` para
   editarlo después («ya no está en oferta», «bajó a S/ X»). Los avisos ya enviados se cargan una vez desde
   `avisos-enviados.jsonl` (22,267 desde el 25/11).
-- **`jb-comprasperu-summary`:** resumen varias veces al día: **una sola imagen** con el top en orden (foto, título,
-  precio, descuento, tienda) y el texto con los links. La imagen la arma la API de tiendas (`POST /resumen/imagen`,
+- **`jb-comprasperu-summary` (cada hora desde 2026-11-30):** **una sola imagen** con el top en una grilla de dos
+  columnas con el marco de la marca (fondo oscuro con brillos lima y dibujitos de %, bolsas y flechas; cada producto con
+  puesto, foto, sello de descuento, precio en lima, «antes» tachado y tienda; logo al pie) y el texto con los links.
+  **No repite ofertas:** lo que sale queda en `t_offers.summarized_at/summarized_price` y solo vuelve si baja ≥ 5 %. La imagen la arma la API de tiendas (`POST /resumen/imagen`,
   Pillow), porque un Worker gratis no tiene CPU para dibujarla. Si falla, sale solo el texto.
 
 ### Forma de trabajo
@@ -176,6 +222,8 @@ Cada decisión con su fecha. Las del 2026-11-28/29 las tomó Wilmer.
 | 9 | 11 tiendas recuperadas (36 en total, Marathon incluida) y dirección de la Mac desde la base | hecho (PR #18, #19) |
 | 10 | Jobs desplegados en Cloudflare (parulitotv); Mac apagada | hecho (PR #23) |
 | 11 | egress y summary mandan al grupo; bot y resumen de la Mac apagados (sus avisos cargados) | hecho (PR #24) |
-| 12 | API de la web en el repo: búsqueda en vivo, detalle con historial, precio vigente (3 días) | PR #34, #35 |
-| 13 | La web (`st-comprasperu-web`) vive en el repo y se publica con `deploy-web` | PR de esta rama |
+| 12 | API de la web en el repo: búsqueda en vivo, detalle con historial, precio vigente (3 días) | hecho (PR #34, #35) |
+| 13 | La web (`st-comprasperu-web`) vive en el repo y se publica con `deploy-web`; redirección del workers.dev | hecho (PR #36, #37) |
+| 14 | Web: rendimiento, cargador con logo, secciones afinadas, filtros y scroll que persisten, celular | hecho (PR #38-#43) |
+| 15 | Resumen cada hora, imagen con el marco de la marca, sin repetir ofertas | hecho (PR #44, #45) |
 | — | **Arranque** (Render, Mac, Cloudflare, Telegram, apagar el bot de la Mac) | espera «arranca»: [arranque.md](arranque.md) |
