@@ -22,7 +22,7 @@ export class EgressServiceImpl implements EgressService {
 
   async run(opts: EgressOptions): Promise<EgressResult> {
     const r: EgressResult = { candidates: 0, processed: 0, notified: 0, already_notified: 0, below_min_pct: 0,
-                              skipped_rules: 0, fake_discount: 0, expired_edited: 0, crashes: 0, released: 0 };
+                              skipped_rules: 0, fake_discount: 0, expired_edited: 0, crashes: 0, released: 0, no_photo: 0 };
     const candidates = await this.egress.candidates(opts.minDiscountPct, opts.candidates, opts.hours);
     r.candidates = candidates.length;
     const processed: number[] = [];
@@ -58,6 +58,13 @@ export class EgressServiceImpl implements EgressService {
         else { r.crashes++; await this.report({ kind: "telegram", message: errorMessage(e, 2000), store: c.store_slug, target: `oferta ${c.id}` }); }
       }
       budget -= Math.max(messages.length, 1);
+      if (ok && messages.length === 0 && !dryRun && claim.undo) {
+        // La foto no salió: sin foto no se avisa. Se deja como estaba y no se reintenta hasta que cambie el precio.
+        await this.offers.releaseClaim(c.id, claim.undo);
+        checked.push(c.id);
+        r.no_photo++;
+        continue;
+      }
       if (!ok && messages.length === 0 && !dryRun && claim.undo) {
         await this.offers.releaseClaim(c.id, claim.undo); // no salió: se intenta en la siguiente vuelta
         r.released++;

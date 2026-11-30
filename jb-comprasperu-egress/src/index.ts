@@ -25,6 +25,8 @@ export interface Env {
   MAX_MESSAGES_PER_RUN: string; // cupo de mensajes por vuelta (Telegram: ~20 por minuto por grupo)
   EGRESS_CANDIDATES?: string; // mejores ofertas a revisar por vuelta
   EGRESS_HOURS?: string;      // ventana de ofertas recientes
+  PHOTO_PROXY_URL?: string;   // API de tiendas en Render: /foto para las tiendas de PHOTO_PROXY_HOSTS
+  PHOTO_PROXY_HOSTS?: string;
   TELEGRAM_BOT_TOKEN?: string; // secreto
   TELEGRAM_CHAT_ID?: string;   // secreto
 }
@@ -33,7 +35,9 @@ function telegramFor(env: Env): TelegramProvider {
   if (env.SEND_MODE === "dry-run") return new TelegramDryRunProvider();
   if (env.SEND_MODE !== "telegram") throw new Error(`SEND_MODE inválido: ${env.SEND_MODE}`);
   if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_CHAT_ID) throw new Error("SEND_MODE=telegram sin TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID");
-  return new TelegramProviderApi(env.TELEGRAM_BOT_TOKEN, env.TELEGRAM_CHAT_ID);
+  const hosts = new Set((env.PHOTO_PROXY_HOSTS ?? "").split(",").map((h) => h.trim()).filter(Boolean));
+  const proxy = env.PHOTO_PROXY_URL && hosts.size ? { url: env.PHOTO_PROXY_URL, hosts } : null;
+  return new TelegramProviderApi(env.TELEGRAM_BOT_TOKEN, env.TELEGRAM_CHAT_ID, proxy);
 }
 
 async function run(env: Env) {

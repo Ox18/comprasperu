@@ -10,6 +10,7 @@ export interface EgressResult {
   crashes: number;
   /** Avisos que Telegram no dejó salir: se devolvió la reserva y van en la siguiente vuelta. */
   released: number;
+  no_photo: number; // la foto no salió: no se avisó (se vuelve a intentar solo si cambia el precio)
 }
 
 export interface EgressOptions {
