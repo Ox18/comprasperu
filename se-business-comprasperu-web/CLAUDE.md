@@ -9,5 +9,7 @@ TS con Node (`node/server.ts`), en Render. La usa la web https://compras-peru.pa
   buscado en los últimos 30 min no vuelve a las tiendas.
 - Detalle (`/api/products/:id`): precios por tienda, historial diario desde `t_price_points` (sin inventar días sin
   captura), nivel del precio y «comprar o esperar».
+- También: `GET /api/stores` (solo tiendas con `active`), `/api/categories` (solo las que tienen productos), `POST /api/alerts` (guarda en `t_alerts`;
+  todavía ningún job las lee ni avisa) y `GET /health`.
 - CORS solo para `WEB_ORIGINS`. `/api/img` sirve fotos solo de dominios de tiendas (no es proxy abierto).
 - Probar: `npx tsc --noEmit && npm run build:node`, y en local `DATABASE_URL=… OFFERS_API_URL=… PORT=8790 node dist/server.mjs`.

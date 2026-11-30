@@ -12,6 +12,26 @@ cada producto ya capturado que todavía no tiene precio de hoy.
 
 Diagrama y decisiones: [docs/arquitectura.md](docs/arquitectura.md). Cómo arrancar: [docs/arranque.md](docs/arranque.md).
 
+## Direcciones
+
+| Servicio | Dirección | Clave |
+|---|---|---|
+| API de tiendas | https://se-external-comprasperu-stores.onrender.com | header `x-capture-key` |
+| API Offers | https://se-business-comprasperu-offers.onrender.com | header `x-api-key` |
+| API de la web | https://se-business-comprasperu-web.onrender.com | pública (CORS solo para la web) |
+| Web | https://compras-peru.pages.dev | — |
+
+Plan free de Render: la primera llamada tras un rato tarda 30–50 s. Sin su variable de clave (`CAPTURE_KEY`,
+`OFFERS_API_KEY`), una API no pide clave: así se prueba en local.
+
+**Endpoints**
+- API de tiendas: con clave `GET /ofertas`, `/producto`, `/categorias`, `/buscar` y `POST /resumen/imagen`. Sin clave
+  `GET /foto` (solo los dominios de `PHOTO_HOSTS`), `/health`, y las páginas de FastAPI `/docs` y `/openapi.json`.
+- API Offers: con clave `GET /ofertas`, `/producto` y `/buscar`. Sin clave `/health`.
+- API de la web: `GET /api/products` (con `q`, búsqueda en vivo), `/api/products/:id`, `/api/stores`, `/api/categories`,
+  `/api/img?u=`, `POST /api/alerts` y `/health`. Las alertas se guardan en `sch_core.t_alerts`, pero todavía ningún job
+  las lee ni avisa.
+
 ## Levantar en local
 
 Revisar `ram-presupuesto` antes y apagar todo al terminar (Ctrl-C en cada terminal). Cada pieza va en su propia terminal.
