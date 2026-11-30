@@ -1,8 +1,9 @@
 # Arquitectura
 
-Colores: verde = web (Cloudflare Pages, cuenta wdelgadoalama) · morado = Render · naranja = jobs (Cloudflare, cuenta
-parulitotv) · azul = Supabase. La imagen del README (`arquitectura.png`) se genera de `arquitectura.mmd` con
-`npx @mermaid-js/mermaid-cli` (con el Chrome del sistema).
+Se lee de izquierda a derecha, como viajan los datos: tiendas → API de tiendas → API Offers → jobs → Supabase →
+API de la web → web, y los jobs avisan por Telegram. Colores: morado = Render · naranja = jobs (Cloudflare, cuenta
+parulitotv) · azul = Supabase · verde = web (Cloudflare, cuenta wdelgadoalama). La imagen se dibuja con
+`docs/diagrama.py` (ver `CLAUDE.md`).
 
 | Pieza | Dónde | Cada cuánto / cómo se publica |
 |---|---|---|
@@ -17,81 +18,7 @@ parulitotv) · azul = Supabase. La imagen del README (`arquitectura.png`) se gen
 | `jb-comprasperu-summary` | Cloudflare (parulitotv) | cada hora · `deploy-workers` |
 | `db-core-comprasperu` | Supabase (`sch_core`) + pg_cron cada 30 min | Liquibase al mergear a `master` |
 
-```mermaid
-flowchart TB
-  USER(["👤 Usuarios"])
-
-  subgraph WEBCF["Cloudflare · cuenta wdelgadoalama"]
-    direction TB
-    REDIR["compras-peru (Worker)<br/>st-comprasperu-web/redirect<br/>workers.dev → pages.dev"]
-    WEBSITE[["st-comprasperu-web<br/>Pages · compras-peru.pages.dev<br/>inicio · buscar · detalle"]]
-    REDIR --> WEBSITE
-  end
-
-  subgraph RENDER["Render (se redespliega solo la carpeta que cambia)"]
-    direction TB
-    WEBAPI["se-business-comprasperu-web<br/>API de la web<br/>/api/products · /api/products/:id<br/>/api/stores · /api/categories<br/>/api/img · /api/alerts"]
-    OFF["se-business-comprasperu-offers<br/>API Offers (adaptador)<br/>/ofertas · /producto · /buscar"]
-    API["se-external-comprasperu-stores · rol render<br/>/ofertas · /producto · /categorias · /buscar<br/>/foto · /resumen/imagen"]
-  end
-
-  subgraph MAC["MacBook (apagada por ahora)"]
-    APIMAC["se-external-comprasperu-stores · rol mac<br/>Ripley, Falabella, EFE,<br/>La Curacao, Marathon"]
-  end
-
-  STORES(["36 tiendas peruanas"])
-
-  subgraph JOBS["Cloudflare Workers (cron) · cuenta parulitotv · Hyperdrive"]
-    direction TB
-    ING["jb-comprasperu-ingress<br/>cada minuto · tienda + filtro + página"]
-    WAT["jb-comprasperu-watch<br/>cada 30 min · productos sin precio de hoy"]
-    EGR["jb-comprasperu-egress<br/>cada minuto · histórico + aviso"]
-    RES["jb-comprasperu-summary<br/>cada hora · top sin repetir"]
-  end
-
-  subgraph DB["db-core-comprasperu · Supabase (sch_core)"]
-    direction TB
-    P[("t_products · t_offers")]
-    H[("t_price_points<br/>solo si cambia")]
-    N[("t_notification_log")]
-    CFG[("t_capture_targets · t_settings · t_job_state<br/>t_job_runs · t_crash_log")]
-    CRON["pg_cron 30 min<br/>refresh_stale_products()"]
-    P --> H
-    CRON --> P
-  end
-
-  TG[["Telegram<br/>temas 🔥 % · 💰 precio<br/>«Resumen del día»"]]
-
-  USER --> REDIR
-  USER --> WEBSITE
-  WEBSITE --> WEBAPI
-  WEBAPI -->|buscar en vivo| OFF
-  WEBAPI -->|precios e historial| P
-  OFF --> API --> STORES
-  OFF -->|Cloudflare Tunnel| APIMAC --> STORES
-
-  ING --> OFF
-  WAT --> OFF
-  ING -->|capture_offers| P
-  WAT -->|capture_offers| P
-  RES -.->|corte · summarized_*| CFG
-  EGR --> N
-  EGR -->|aviso con foto| TG
-  RES -->|"pide la imagen"| API
-  RES -->|imagen + links| TG
-  USER -.->|lee| TG
-
-  classDef web fill:#ecfccb,stroke:#65a30d,color:#1a2e05
-  classDef render fill:#ede9fe,stroke:#7c3aed,color:#2e1065
-  classDef job fill:#ffedd5,stroke:#ea580c,color:#431407
-  classDef db fill:#dbeafe,stroke:#2563eb,color:#172554
-  classDef ext fill:#f4f4f5,stroke:#71717a,color:#18181b
-  class REDIR,WEBSITE web
-  class WEBAPI,OFF,API,APIMAC render
-  class ING,WAT,EGR,RES job
-  class P,H,N,CFG,CRON db
-  class USER,STORES,TG ext
-```
+![Cómo viajan los datos](arquitectura.png)
 
 ## Decisiones
 

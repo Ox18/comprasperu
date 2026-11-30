@@ -11,7 +11,8 @@ cada producto ya capturado que todavía no tiene precio de hoy.
 
 ![Estructura de Compras Perú](docs/arquitectura.png)
 
-Colores: verde = web · morado = Render · naranja = jobs en Cloudflare · azul = Supabase.
+Se lee de izquierda a derecha, como viajan los datos. Colores: morado = Render · naranja = jobs en Cloudflare ·
+azul = Supabase · verde = web.
 Diagrama, dónde corre cada pieza y decisiones: [docs/arquitectura.md](docs/arquitectura.md). Cómo arrancar: [docs/arranque.md](docs/arranque.md).
 
 ## Levantar en local

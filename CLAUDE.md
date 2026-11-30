@@ -46,8 +46,9 @@ Arquitectura y decisiones: `docs/arquitectura.md`. Arranque y vuelta atrás: `do
 - Registrar lo relevante en `../../proyectos/compras/CONTEXTO.md` (bitácora con fecha).
 
 ## Diagrama
-`docs/arquitectura.mmd` → `docs/arquitectura.png` (README) y el bloque de `docs/arquitectura.md`. Si cambia una pieza,
-actualizar los tres: `npx @mermaid-js/mermaid-cli@11.4.2 -p <config con el Chrome del sistema> -i docs/arquitectura.mmd -o docs/arquitectura.png -w 2400 -b white`.
+`docs/arquitectura.png` (README y `docs/arquitectura.md`) es horizontal y se dibuja con `docs/diagrama.py` (posiciones a
+mano, sin dependencias). Si cambia una pieza, editar el script y regenerar:
+`python3 docs/diagrama.py /tmp/a.svg` y captura con Chrome headless (`--window-size=2900,1130 --screenshot=docs/arquitectura.png file:///tmp/a.svg`).
 
 ## Lo que tiene el agente en este repo
 - **Reglas por carpeta:** cada pieza tiene su `CLAUDE.md` con lo propio de ella.
