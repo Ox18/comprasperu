@@ -19,7 +19,7 @@ function AnimatedDot({ size }: { size: number }) {
   )
 }
 
-/** Cargador de página: barra fina arriba + tarjeta con el logo animado sobre un fondo semitransparente.
+/** Cargador de página: barra fina arriba + logo animado al centro, sobre un fondo semitransparente que cubre toda la pantalla.
  *  Sale solo si la carga pasa de 250 ms (no parpadea) y anima solo transform/opacity/stroke (liviano). */
 export function Loader() {
   const [busy, setBusy] = useState(false)
@@ -39,15 +39,15 @@ export function Loader() {
       <div className="absolute inset-x-0 top-0 h-[3px] overflow-hidden bg-lime/20">
         <span className="absolute inset-y-0 w-1/3 bg-lime animate-[slideBar_1.2s_cubic-bezier(.4,0,.2,1)_infinite]" />
       </div>
-      <div className="absolute inset-0 grid place-items-center bg-background/55">
-        <div className="flex flex-col items-center gap-5 rounded-3xl border bg-background px-10 py-8 shadow-2xl shadow-black/10 animate-[popIn_.35s_cubic-bezier(.2,.9,.3,1.2)]">
+      <div className="absolute inset-0 grid place-items-center bg-background/75">
+        <div className="flex flex-col items-center gap-5 animate-[popIn_.35s_cubic-bezier(.2,.9,.3,1.2)]">
           <span className="relative isolate font-bold tracking-[-0.055em] leading-none whitespace-nowrap text-[#0b0b0c]" style={{ fontSize: size * 1.6 }}>
             c<AnimatedDot size={size} />mpras<span className="font-medium text-black/40">perú</span>
           </span>
-          <div className="relative h-1 w-44 overflow-hidden rounded-full bg-muted">
+          <div className="relative h-1 w-44 overflow-hidden rounded-full bg-black/10">
             <span className="absolute inset-y-0 w-1/2 rounded-full bg-lime animate-[slideBar_1.2s_cubic-bezier(.4,0,.2,1)_infinite]" />
           </div>
-          <span className="text-sm text-muted-foreground">Buscando los mejores precios</span>
+          <span className="text-sm font-medium text-foreground/70">Buscando los mejores precios</span>
         </div>
       </div>
     </div>
