@@ -13,6 +13,7 @@ Base de datos de Compras Perú en Supabase (PostgreSQL), versionada con Liquibas
 | `sql/008-ofertas-por-link-y-cursor-egress.sql` | `norm_url()` / `url_external_id()` para ofertas cargadas sin id de tienda; egress empieza desde la fecha del despliegue |
 | `sql/007-filtros-telegram-y-precio-real.sql` | `t_capture_targets` con filtro + página; `t_notification_log` con ids de Telegram y el motivo del aviso; `offer_price_stats()` (precio habitual y mínimo de 60 días) |
 | `sql/006-migrar-datos-de-public.sql` | Copia una vez los datos de `public` a `sch_core` (mismos id; historial convertido a intervalos). Si no hay `public` o `sch_core` ya tiene datos, se marca como hecho sin ejecutar |
+| `sql/014-ofertas-en-resumen.sql` | `t_offers.summarized_at/summarized_price`: cuándo y a qué precio salió en el resumen (no se repite salvo que baje ≥ 5 %) |
 | `sql/011-egress-mejores-primero.sql` | `t_offers.egress_checked_price`: precio al que egress ya descartó una oferta (no la revisa de nuevo hasta que cambie) |
 | `sql/010-ajustes.sql` | `t_settings`: ajustes que cambian sin desplegar (dirección del túnel de la Mac, tiendas que van a la Mac) |
 | `sql/005-historial-intervalos-y-crash-log.sql` | Historial por intervalos (`valid_from` / `last_seen_on`), `t_job_runs`, `t_crash_log` y `purge_job_logs()` |
