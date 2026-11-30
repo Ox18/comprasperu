@@ -2,6 +2,8 @@
 import asyncio
 import io
 import unicodedata
+from functools import lru_cache
+from pathlib import Path
 
 import httpx
 from PIL import Image, ImageDraw, ImageFont
@@ -21,8 +23,12 @@ RED = (220, 38, 38)
 BAND = (24, 24, 27)
 
 
-def _font(size: int) -> ImageFont.FreeTypeFont:
-    return ImageFont.load_default(size=size)  # fuente que trae Pillow: sin archivos extra
+FONTS = Path(__file__).resolve().parents[2] / "fonts"  # Roboto (Apache 2.0): con tildes y ñ
+
+
+@lru_cache(maxsize=32)
+def _font(size: int, bold: bool = False) -> ImageFont.FreeTypeFont:
+    return ImageFont.truetype(str(FONTS / ("Roboto-Bold.ttf" if bold else "Roboto-Regular.ttf")), size)
 
 
 def _soles(v: float) -> str:
@@ -67,7 +73,7 @@ class SummaryImageServiceImpl:
         img = Image.new("RGB", (W, HEADER + ROW * len(req.items)), BG)
         d = ImageDraw.Draw(img)
         d.rectangle((0, 0, W, HEADER), fill=BAND)
-        d.text((PAD * 2, 30), req.title, font=_font(52), fill=(255, 255, 255), stroke_width=1, stroke_fill=(255, 255, 255))
+        d.text((PAD * 2, 30), req.title, font=_font(52, True), fill=(255, 255, 255))
         d.text((PAD * 2, 96), req.subtitle, font=_font(30), fill=(212, 212, 216))
 
         for i, (it, photo) in enumerate(zip(req.items, photos)):
@@ -88,18 +94,18 @@ class SummaryImageServiceImpl:
 
         x = px + PHOTO + 28
         badge = f"-{it.pct}%"
-        bf = _font(38)
+        bf = _font(36, True)
         bw = int(d.textlength(badge, font=bf)) + 28
         d.rounded_rectangle((W - PAD - bw, y + 22, W - PAD, y + 74), radius=10, fill=RED)
-        d.text((W - PAD - bw / 2, y + 48), badge, font=bf, fill=(255, 255, 255), anchor="mm", stroke_width=1, stroke_fill=(255, 255, 255))
+        d.text((W - PAD - bw / 2, y + 48), badge, font=bf, fill=(255, 255, 255), anchor="mm")
 
         tf = _font(30)
         title = unicodedata.normalize("NFC", it.title)  # algunas tiendas mandan tildes separadas (a + ´)
         for k, line in enumerate(_wrap(d, title, tf, W - PAD - bw - 20 - x, 2)):
             d.text((x, y + 20 + k * 36), line, font=tf, fill=INK)
-        pf = _font(40)
+        pf = _font(40, True)
         price = _soles(it.price)
-        d.text((x, y + 96), price, font=pf, fill=RED, stroke_width=1, stroke_fill=RED)
+        d.text((x, y + 96), price, font=pf, fill=RED)
         lx = x + d.textlength(price, font=pf) + 18
         lf = _font(28)
         before = _soles(it.list_price)

@@ -121,6 +121,10 @@ Cada decisión con su fecha. Las del 2026-11-28/29 las tomó Wilmer.
   habitual, el mínimo, el descuento real y los ids de los mensajes de Telegram.
   La reserva del aviso es atómica en la base (`UPDATE … RETURNING` sobre `t_offers.notified_*`): nunca se
   manda dos veces aunque corran dos egress a la vez.
+- **Sin foto no se avisa (2026-11-29, pedido de Wilmer).** Sodimac, Tottus, The North Face y Guess no dejan a Telegram
+  (ni a servicios externos como wsrv.nl: 403) bajar sus fotos. Esas fotos van por `GET /foto?url=` de la API de tiendas
+  en Render (solo esos dominios, entrega JPEG); el job no descarga nada. Si la foto igual falla, el aviso no se manda y
+  la oferta no se reintenta hasta que cambie su precio.
 - **Temas:** «X% a Y% Descuento» 🔥; copias a «S/ X a S/ Y Precio» 💰 solo desde 70 %.
 - **Telegram sincronizado con la base:** se guarda el `message_id` de cada aviso en `t_notification_log` para
   editarlo después («ya no está en oferta», «bajó a S/ X»). Los avisos ya enviados se cargan una vez desde

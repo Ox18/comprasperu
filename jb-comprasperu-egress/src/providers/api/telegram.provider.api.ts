@@ -1,13 +1,24 @@
 import { ProviderError } from "../../shared/errors";
 import type { SentMessage, TelegramMessage, TelegramProvider } from "../telegram.provider";
 
-/** Bot API de Telegram. Foto por link; si Telegram no puede bajarla (Ripley 403, WebP de Falabella),
- *  manda el texto con vista previa del link. Una pausa entre mensajes para no pasar el límite del grupo. */
+/** Bot API de Telegram. Foto por link; las tiendas que no dejan a Telegram bajar sus fotos (Sodimac, Tottus, The North
+ *  Face, Guess) van por /foto de la API de tiendas en Render. Si la foto no sale, el aviso NO se manda (devuelve []).
+ *  Sin foto en la oferta, va el texto. Una pausa entre mensajes para no pasar el límite del grupo. */
 export class TelegramProviderApi implements TelegramProvider {
   readonly mode = "telegram" as const;
 
   private last = 0;
-  constructor(private readonly token: string, private readonly chatId: string, private readonly pauseMs = 3000) {}
+  constructor(private readonly token: string, private readonly chatId: string,
+              private readonly photoProxy: { url: string; hosts: Set<string> } | null = null,
+              private readonly pauseMs = 3000) {}
+
+  /** Link que Telegram sí puede bajar. */
+  private photoUrl(url: string): string {
+    if (!this.photoProxy) return url;
+    let host = "";
+    try { host = new URL(url).hostname; } catch { return url; }
+    return this.photoProxy.hosts.has(host) ? `${this.photoProxy.url.replace(/\/$/, "")}/foto?url=${encodeURIComponent(url)}` : url;
+  }
 
   /** Un mensaje cada pauseMs en toda la vuelta (Telegram: ~20 por minuto por grupo), no en ráfagas. */
   private async pace(): Promise<void> {
@@ -22,9 +33,12 @@ export class TelegramProviderApi implements TelegramProvider {
       await this.pace();
       const base = { chat_id: this.chatId, parse_mode: "HTML", message_thread_id: thread };
       try {
-        let res = m.imageUrl ? await this.call("sendPhoto", { ...base, photo: m.imageUrl, caption: m.text }, false) : null;
+        let res: { message_id: number } | null;
         let kind: SentMessage["kind"] = "photo";
-        if (!res) {
+        if (m.imageUrl) {
+          res = await this.call("sendPhoto", { ...base, photo: this.photoUrl(m.imageUrl), caption: m.text }, false);
+          if (!res) break; // la foto no salió: sin foto no se avisa (o no se copia a este tema)
+        } else {
           res = await this.call("sendMessage", { ...base, text: m.text, link_preview_options: { url: m.linkUrl } }, true);
           kind = "text";
         }
@@ -51,7 +65,8 @@ export class TelegramProviderApi implements TelegramProvider {
     });
     const data = (await r.json().catch(() => ({}))) as { ok?: boolean; result?: { message_id: number }; description?: string };
     if (data.ok) return data.result ?? null;
-    if (required) throw new ProviderError("telegram", `${method}: ${data.description ?? r.status}`, r.status);
+    if (required || r.status === 429) // 429: Telegram pidió esperar, no es una foto mala
+ throw new ProviderError("telegram", `${method}: ${data.description ?? r.status}`, r.status);
     return null;
   }
 }
