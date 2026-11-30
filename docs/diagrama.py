@@ -7,7 +7,7 @@ D = conexión Hyperdrive) para no cruzar el dibujo con líneas hacia la base.
 import html
 import sys
 
-W, H = 3000, 1560
+W, H = 3000, 1780
 BLUE, BLUE_D = "#4f9fd6", "#3b7fb4"
 GREY, GREY_D = "#8c8597", "#6f6879"
 PERSON = "#2b5fa8"
@@ -16,18 +16,39 @@ out: list[str] = []
 e = html.escape
 
 
-def group(x, y, w, h, title, fill, stroke, dashed=False):
+def group(x, y, w, h, title, fill, stroke, dashed=False, plain=True):
+    if plain and fill != "#f6e3fb":  # sin fondos de color: solo un borde gris, como el C4 de referencia
+        fill, stroke, dashed = "none", "#9ca3af", True
     dash = 'stroke-dasharray="10 7"' if dashed else ""
     out.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="6" fill="{fill}" stroke="{stroke}" stroke-width="2.5" {dash}/>')
     if title:
-        out.append(f'<text x="{x + 14}" y="{y + 26}" font-size="17" font-weight="700" fill="{stroke}">{e(title)}</text>')
+        out.append(f'<text x="{x + 14}" y="{y + 26}" font-size="17" font-weight="700" fill="#4b5563">{e(title)}</text>')
 
 
-def badges(x_right, y, codes):
+def badges(x_right, y, codes, r=17):
     for i, c in enumerate(reversed(codes)):
-        cx = x_right - 16 - i * 34
-        out.append(f'<circle cx="{cx}" cy="{y}" r="15" fill="{BADGE[c[0]]}" stroke="#fff" stroke-width="2"/>')
-        out.append(f'<text x="{cx}" y="{y + 5.5}" font-size="14" font-weight="800" fill="#fff" text-anchor="middle">{c}</text>')
+        cx = x_right - r - i * (2 * r + 3)
+        out.append(f'<circle cx="{cx}" cy="{y}" r="{r}" fill="{BADGE[c[0]]}" stroke="#fff" stroke-width="2"/>')
+        out.append(f'<text x="{cx}" y="{y + r * .36}" font-size="{r * .95:.0f}" font-weight="800" fill="#fff" text-anchor="middle">{c}</text>')
+
+
+def badge_rows(x, y, h, codes):
+    """Como en el C4 de referencia: una fila por tipo (A, B, C, D) a la derecha, con su flecha de color."""
+    rows = [[c for c in codes if c[0] == k] for k in "ABCD"]
+    rows = [r for r in rows if r]
+    y0 = y + h / 2 - (len(rows) - 1) * 18
+    for i, row in enumerate(rows):
+        ry = y0 + i * 36
+        col = BADGE[row[0][0]]
+        out.append(f'<line x1="{x}" y1="{ry}" x2="{x + 44}" y2="{ry}" stroke="{col}" stroke-width="2" marker-end="url(#m{row[0][0]})"/>')
+        badges(x + 50 + len(row) * 37, ry, row)
+
+
+def badge_up(cx, y_top, codes):
+    """Insignias en fila encima de la caja, con flecha hacia arriba."""
+    col = BADGE[codes[0][0]]
+    out.append(f'<line x1="{cx}" y1="{y_top}" x2="{cx}" y2="{y_top - 26}" stroke="{col}" stroke-width="2" marker-end="url(#m{codes[0][0]})"/>')
+    badges(cx + len(codes) * 37 / 2, y_top - 46, codes)
 
 
 def box(x, y, name, tech, desc, w=320, h=124, color=BLUE, stroke=BLUE_D, dashed=False, codes=()):
@@ -37,8 +58,10 @@ def box(x, y, name, tech, desc, w=320, h=124, color=BLUE, stroke=BLUE_D, dashed=
     out.append(f'<text x="{x + w / 2}" y="{y + 60}" font-size="14" fill="#e8f2fb" text-anchor="middle">[{e(tech)}]</text>')
     for i, line in enumerate(desc):
         out.append(f'<text x="{x + w / 2}" y="{y + 88 + i * 20}" font-size="15.5" fill="#fff" text-anchor="middle">{e(line)}</text>')
-    if codes:
-        badges(x + w, y - 22, codes)
+    if codes == "up":
+        pass
+    elif codes:
+        badge_rows(x + w, y, h, codes)
 
 
 def db(x, y, code, name, tech, desc, w=300, h=118):
@@ -47,9 +70,9 @@ def db(x, y, code, name, tech, desc, w=300, h=118):
     out.append(f'<text x="{x + w / 2}" y="{y + 52}" font-size="19" font-weight="700" fill="#fff" text-anchor="middle">{e(name)}</text>')
     out.append(f'<text x="{x + w / 2}" y="{y + 74}" font-size="13.5" fill="#e8f2fb" text-anchor="middle">[{e(tech)}]</text>')
     out.append(f'<text x="{x + w / 2}" y="{y + 96}" font-size="14.5" fill="#fff" text-anchor="middle">{e(desc)}</text>')
-    cx, cy = x - 34, y + h / 2
-    out.append(f'<line x1="{cx + 15}" y1="{cy}" x2="{x - 4}" y2="{cy}" stroke="{BADGE[code[0]]}" stroke-width="2" marker-end="url(#m{code[0]})"/>')
-    badges(cx + 16, cy, [code])
+    cx, cy = x - 44, y + h / 2
+    out.append(f'<line x1="{cx + 17}" y1="{cy}" x2="{x - 4}" y2="{cy}" stroke="{BADGE[code[0]]}" stroke-width="2" marker-end="url(#m{code[0]})"/>')
+    badges(cx + 17, cy, [code])
 
 
 def person(cx, cy, name, desc):
@@ -93,7 +116,7 @@ out.append(f'<line x1="2330" y1="130" x2="2330" y2="{H - 30}" stroke="#71717a" s
 
 # ── personas y sistemas externos ───────────────────────────────────────────────────────────────────────────────
 person(210, 340, "Usuario", "busca y compara precios")
-external(70, 720, "Telegram", "Software System", ["grupo: temas 🔥 % y 💰 precio,", "«Resumen del día»"])
+external(70, 860, "Telegram", "Software System", ["grupo: temas de descuento,", "de precio y «Resumen del día»"])
 external(2400, 280, "36 tiendas", "Software System", ["VTEX, Falabella, Ripley,", "Shopify, Magento…"])
 
 # ── web (Cloudflare, cuenta wdelgadoalama) ─────────────────────────────────────────────────────────────────────
@@ -103,40 +126,42 @@ box(550, 345, "st-comprasperu-web", "Pages: React, Vite", ["inicio, buscar, deta
 
 # ── Render ─────────────────────────────────────────────────────────────────────────────────────────────────────
 group(970, 240, 1290, 280, "Render", "#eef6fd", "#3b82f6")
-box(1000, 345, "se-business-…-web", "Container: Node, TypeScript", ["API de la web: productos,", "detalle, tiendas, fotos"], codes=["A1", "A2", "A7"])
-box(1450, 345, "se-business-…-offers", "Container: Node, TypeScript", ["API Offers: elige", "Render o la Mac"], codes=["A5"])
+box(1000, 345, "se-business-…-web", "Container: Node, TypeScript", ["API de la web: productos,", "detalle, tiendas, fotos"], codes="up")
+badge_up(1160, 345, ["A1", "A2", "A7"])
+box(1450, 345, "se-business-…-offers", "Container: Node, TypeScript", ["API Offers: elige", "Render o la Mac"], codes="up")
+badge_up(1610, 345, ["A5"])
 box(1900, 345, "se-external-…-stores", "Container: Python, FastAPI", ["rol render: /ofertas, /buscar,", "/foto, /resumen/imagen"])
 
 group(1880, 570, 380, 180, "MacBook (apagada)", "#fafafa", "#a1a1aa", dashed=True)
 box(1900, 610, "se-external-…-stores", "rol mac: Python, FastAPI", ["Ripley, Falabella, EFE…"], color="#9fb8cc", stroke="#7d97ab", dashed=True)
 
 # ── jobs (Cloudflare Workers, cuenta parulitotv) ───────────────────────────────────────────────────────────────
-group(520, 600, 830, 470, "Cloudflare Workers (cron) · parulitotv", "#fff4e8", "#ea7a26")
-box(550, 680, "jb-…-egress", "Worker cron: cada minuto", ["avisa ofertas nuevas", "y bajas de precio"], codes=["A1", "A3", "B1", "C1", "C2", "D1"])
-box(550, 900, "jb-…-summary", "Worker cron: cada hora", ["top de la hora en una", "imagen, sin repetir"], codes=["A1", "A3", "A6", "B1", "C3", "D1"])
-box(1000, 680, "jb-…-ingress", "Worker cron: cada minuto", ["captura por tienda,", "filtro y página"], codes=["A1", "A2", "A4", "B1", "D1"])
-box(1000, 900, "jb-…-watch", "Worker cron: cada 30 min", ["vuelve a mirar productos", "sin precio de hoy"], codes=["A1", "A2", "B1", "D1"])
+group(520, 790, 1440, 470, "Cloudflare Workers (cron) · parulitotv", "#fff4e8", "#ea7a26")
+box(550, 840, "jb-…-egress", "Worker cron: cada minuto", ["avisa ofertas nuevas", "y bajas de precio"], h=150, codes=["A1", "A3", "B1", "C1", "C2", "D1"])
+box(550, 1065, "jb-…-summary", "Worker cron: cada hora", ["top de la hora en una", "imagen, sin repetir"], h=150, codes=["A1", "A3", "A6", "B1", "C3", "D1"])
+box(1450, 840, "jb-…-ingress", "Worker cron: cada minuto", ["captura por tienda,", "filtro y página"], h=150, codes=["A1", "A2", "A4", "B1", "D1"])
+box(1450, 1065, "jb-…-watch", "Worker cron: cada 30 min", ["vuelve a mirar productos", "sin precio de hoy"], h=150, codes=["A1", "A2", "B1", "D1"])
 
 # ── base (Supabase) ────────────────────────────────────────────────────────────────────────────────────────────
-group(520, 1120, 1740, 400, "Supabase · db-core-comprasperu (sch_core)", "#ecfbea", "#4caf50")
-db(600, 1170, "A1", "t_products · t_offers", "PostgreSQL", "productos, ofertas, tiendas")
-db(1010, 1170, "A2", "t_price_points", "PostgreSQL", "historial, solo si cambia")
-db(1420, 1170, "A3", "t_notification_log", "PostgreSQL", "avisos + id de Telegram")
-db(1830, 1170, "A4", "t_capture_targets", "PostgreSQL", "qué lee ingress")
-db(600, 1350, "A5", "t_settings", "PostgreSQL", "dirección de la Mac")
-db(1010, 1350, "A6", "t_job_state", "PostgreSQL", "cortes de cada job")
-db(1420, 1350, "A7", "t_alerts", "PostgreSQL", "alertas de la web")
-db(1830, 1350, "B1", "t_job_runs · t_crash_log", "PostgreSQL", "vueltas y fallas")
+group(520, 1300, 1740, 400, "Supabase · db-core-comprasperu (sch_core)", "#ecfbea", "#4caf50")
+db(600, 1350, "A1", "t_products · t_offers", "PostgreSQL", "productos, ofertas, tiendas")
+db(1010, 1350, "A2", "t_price_points", "PostgreSQL", "historial, solo si cambia")
+db(1420, 1350, "A3", "t_notification_log", "PostgreSQL", "avisos + id de Telegram")
+db(1830, 1350, "A4", "t_capture_targets", "PostgreSQL", "qué lee ingress")
+db(600, 1530, "A5", "t_settings", "PostgreSQL", "dirección de la Mac")
+db(1010, 1530, "A6", "t_job_state", "PostgreSQL", "cortes de cada job")
+db(1420, 1530, "A7", "t_alerts", "PostgreSQL", "alertas de la web")
+db(1830, 1530, "B1", "t_job_runs · t_crash_log", "PostgreSQL", "vueltas y fallas")
 
 # ── leyenda ────────────────────────────────────────────────────────────────────────────────────────────────────
-group(60, 1120, 330, 400, "Insignias", "#fff", "#a1a1aa")
+group(60, 1300, 330, 400, "Insignias", "#fff", "#a1a1aa", plain=False)
 legend = [("A1", "tabla de Supabase (abajo)"), ("B1", "registro de fallas"), ("C1", "tema «X% a Y% Descuento»"),
           ("C2", "tema «S/ X a S/ Y Precio»"), ("C3", "tema «Resumen del día»"), ("D1", "Hyperdrive a Supabase")]
 for i, (c, t) in enumerate(legend):
-    y = 1180 + i * 52
+    y = 1360 + i * 52
     badges(110, y, [c])
     out.append(f'<text x="122" y="{y + 6}" font-size="16" fill="#3f3f46">{e(t)}</text>')
-out.append('<text x="80" y="1500" font-size="14" fill="#71717a">línea punteada = opcional o apagado</text>')
+out.append('<text x="80" y="1680" font-size="14" fill="#71717a">línea punteada = opcional o apagado</text>')
 
 # ── relaciones ─────────────────────────────────────────────────────────────────────────────────────────────────
 arrow([(315, 237), (550, 237)], ["Entra por la", "dirección vieja", "[HTTPS]"], at=(370, 237))
@@ -149,14 +174,13 @@ arrow([(1770, 407), (1900, 407)], ["Pide ofertas", "[HTTPS]"], at=(1835, 407))
 arrow([(2220, 407), (2400, 407)], ["Lee listados y", "productos [HTTPS]"], at=(2310, 407))
 arrow([(1770, 450), (1835, 450), (1835, 672), (1900, 672)], ["Cloudflare", "Tunnel [HTTPS]"], at=(1835, 560), dashed=True, color="#71717a")
 arrow([(2220, 672), (2540, 672), (2540, 419)], ["Lee Ripley,", "Falabella… [HTTPS]"], at=(2540, 560), dashed=True, color="#71717a")
-arrow([(1320, 742), (1580, 742), (1580, 469)], ["Pide ofertas por tienda,", "filtro y página [HTTPS]"], at=(1580, 600))
-arrow([(1320, 962), (1660, 962), (1660, 469)], ["Pide productos", "por id [HTTPS]"], at=(1660, 860))
-arrow([(550, 742), (350, 742)], ["sendPhoto ·", "editMessage", "[Bot API]"], at=(460, 742))
-arrow([(550, 962), (460, 962), (460, 820), (350, 820)], ["Imagen del top", "+ links [Bot API]"], at=(460, 900))
-arrow([(210, 465), (210, 720)], ["Lee avisos", "y resúmenes"], at=(210, 600))
-arrow([(870, 742), (930, 742), (930, 1080), (2290, 1080), (2290, 450), (2220, 450)],
-      ["egress: fotos bloqueadas (/foto) · summary: imagen del resumen (/resumen/imagen) [HTTPS]"], at=(1600, 1080))
-arrow([(870, 1000), (930, 1000)])
+arrow([(1560, 840), (1560, 469)], ["Pide ofertas por tienda,", "filtro y página [HTTPS]"], at=(1560, 640))
+arrow([(1450, 1140), (1410, 1140), (1410, 520), (1500, 520), (1500, 469)], ["Pide productos", "por id [HTTPS]"], at=(1410, 900))
+arrow([(550, 915), (350, 915)], ["sendPhoto ·", "editMessage", "[Bot API]"], at=(455, 915))
+arrow([(550, 1140), (455, 1140), (455, 960), (350, 960)], ["Imagen del top", "+ links [Bot API]"], at=(455, 1060))
+arrow([(210, 465), (210, 845)], ["Lee avisos", "y resúmenes"], at=(210, 650))
+arrow([(710, 840), (710, 765), (2290, 765), (2290, 450), (2220, 450)], ["Pide fotos que la tienda bloquea (/foto) [HTTPS]"], at=(1000, 765))
+arrow([(710, 1215), (710, 1275), (2290, 1275), (2290, 770)], ["Pide la imagen del resumen (/resumen/imagen) [HTTPS]"], at=(1100, 1275))
 
 marker = ('<marker id="mk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">'
           '<path d="M0,0 L10,5 L0,10 z" fill="#27272a"/></marker>')
