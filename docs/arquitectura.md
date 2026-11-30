@@ -94,7 +94,9 @@ Cada decisión con su fecha. Las del 2026-11-28/29 las tomó Wilmer.
 - **Primero los errores de precio (2026-11-29).** ingress lee antes que nada, y cada 20 min, las páginas 1 a 3 de
   «mayor descuento» de cada tienda (sin categoría): ahí salen los errores de precio. El resto, cada hora.
 - **egress en modo prueba no marca ofertas** (solo registra en `t_notification_log` con `mode = dry-run`), así el envío
-  real de después no las da por avisadas.
+  real de después no las da por avisadas. Efecto: tampoco marca las revisadas (`egress_checked_price`), así que cada
+  vuelta (cada minuto) vuelve a registrar las mismas ~18 mejores ofertas y no avanza a otras. `purge_job_logs` no
+  limpia `t_notification_log`: en dry-run largo, esa tabla crece sin parar.
 
 ### Web (`se-business-comprasperu-web`, 2026-11-30)
 - **La web lee la base de los jobs.** compras-peru.pages.dev deja la API vieja del comparador (con su propia copia de
