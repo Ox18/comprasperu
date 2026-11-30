@@ -46,9 +46,9 @@ Arquitectura y decisiones: `docs/arquitectura.md`. Arranque y vuelta atrás: `do
 - Registrar lo relevante en `../../proyectos/compras/CONTEXTO.md` (bitácora con fecha).
 
 ## Diagrama
-`docs/arquitectura.png` (README y `docs/arquitectura.md`) es horizontal y se dibuja con `docs/diagrama.py` (posiciones a
-mano, sin dependencias). Si cambia una pieza, editar el script y regenerar:
-`python3 docs/diagrama.py /tmp/a.svg` y captura con Chrome headless (`--window-size=2900,1130 --screenshot=docs/arquitectura.png file:///tmp/a.svg`).
+`docs/arquitectura.png` (README y `docs/arquitectura.md`) es un diagrama de contenedores (estilo C4), horizontal, dibujado con
+`docs/diagrama.py` (posiciones a mano, sin dependencias). Las tablas que usa cada pieza van como insignias (A, B, C, D). Si cambia una pieza, editar el script y regenerar:
+`python3 docs/diagrama.py /tmp/a.svg` y captura con Chrome headless (`--window-size=3000,1560 --screenshot=docs/arquitectura.png file:///tmp/a.svg`).
 
 ## Lo que tiene el agente en este repo
 - **Reglas por carpeta:** cada pieza tiene su `CLAUDE.md` con lo propio de ella.

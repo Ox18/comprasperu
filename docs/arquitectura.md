@@ -1,8 +1,9 @@
 # Arquitectura
 
-Se lee de izquierda a derecha, como viajan los datos: tiendas → API de tiendas → API Offers → jobs → Supabase →
-API de la web → web, y los jobs avisan por Telegram. Colores: morado = Render · naranja = jobs (Cloudflare, cuenta
-parulitotv) · azul = Supabase · verde = web (Cloudflare, cuenta wdelgadoalama). La imagen se dibuja con
+Diagrama de contenedores (estilo C4), de izquierda a derecha: personas y Telegram → web → APIs en Render → tiendas;
+abajo los jobs y la base. Cada caja dice su tecnología entre corchetes y cada flecha qué hace y por dónde ([HTTPS],
+[Bot API]). Las tablas que usa cada pieza van como insignias: A = tablas, B = registro de fallas, C = temas de
+Telegram, D = Hyperdrive. La imagen se dibuja con
 `docs/diagrama.py` (ver `CLAUDE.md`).
 
 | Pieza | Dónde | Cada cuánto / cómo se publica |
