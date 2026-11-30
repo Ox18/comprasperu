@@ -7,7 +7,9 @@ registro y para rehacer una pieza, en este orden. Cada paso se puede verificar a
 - **Cambiar la contraseña de la base en Supabase** (Project Settings → Database). Después actualizar:
   `~/.config/compras-peru/supabase.env`, el secreto `SUPABASE_POOLER_URL` de GitHub y la variable de la API del
   comparador en Render.
-- Cuenta de Cloudflare: la principal (`wdelgadoalama`). Revisar con `npx wrangler whoami`.
+- Cuenta de Cloudflare de los jobs (y del Worker alternativo de API Offers): `parulitotv`, no `wdelgadoalama`
+  (decisión del 2026-11-29, ver `arquitectura.md`). La web (Pages) y `redirect/` van en otra cuenta
+  (ver `st-comprasperu-web/CLAUDE.md`). Revisar con `npx wrangler whoami` antes de desplegar.
 - Generar 3 claves y guardarlas solo en `~/.config/compras-peru/comprasperu-claves.env` (chmod 600):
   `STORES_RENDER_KEY`, `STORES_MAC_KEY`, `OFFERS_API_KEY` (por ejemplo `openssl rand -hex 32`).
 
