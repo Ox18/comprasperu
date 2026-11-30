@@ -22,6 +22,8 @@ Revisar `ram-presupuesto` antes y apagar todo al terminar (Ctrl-C en cada termin
 | API de tiendas, rol mac (Ripley, Falabella, EFE, La Curacao, Marathon) | 8032 |
 | API Offers | 8788 |
 | Jobs (uno a la vez, o cambiar `--port`) | 8787 |
+| API de la web | 8790 |
+| Web (Vite; `/api` va al 8790) | 5174 |
 
 **1. Base de datos** (Postgres local, BD `db_comprasperu`):
 ```bash
@@ -79,6 +81,17 @@ curl "http://127.0.0.1:8787/__scheduled?cron=*"
 ```
 Ver el resultado en `sch_core.t_job_runs` y `sch_core.t_crash_log`.
 
+**5. API de la web y web** (`se-business-comprasperu-web`, `st-comprasperu-web`):
+```bash
+cd se-business-comprasperu-web && npm install && npm run build:node
+DATABASE_URL='postgresql://pgadmin:***@localhost:5432/db_comprasperu' OFFERS_API_URL=http://127.0.0.1:8788 \
+  PORT=8790 node dist/server.mjs
+
+cd st-comprasperu-web && npm install && npm run dev      # http://localhost:5174
+```
+Con texto en la búsqueda, la API de la web pregunta en vivo a las tiendas por la API Offers: sin la API Offers local
+solo responde con lo que ya hay en la base.
+
 ## Carpetas
 
 Nombres con la convención tipo-capa-dominio (`db-`, `se-business-`, `se-external-`, `jb-`, `st-`).
@@ -111,6 +124,7 @@ src/ (o app/ en Python)
 | `jb-comprasperu-egress/` | Elige las ofertas que valen (descuento real según el historial) y avisa por Telegram, sin repetir (idempotencia en Supabase). El historial lo guardan ingress y watch con `capture_offers`. | Cloudflare (cron) |
 | `jb-comprasperu-watch/` | Vuelve a consultar, por su id, los productos sin precio de hoy. Varias veces al día. | Cloudflare (cron) |
 | `jb-comprasperu-summary/` | Resumen con imagen en Telegram varias veces al día. | Cloudflare (cron) |
+| `se-business-comprasperu-web/` | **API de la web**: búsqueda (en vivo por la API Offers + base), detalle con historial, tiendas, categorías, fotos y alertas. Pública, CORS solo para la web. | Render (Node) |
 | `st-comprasperu-web/` | Web del comparador (compras-peru.pages.dev). Lee todo de `se-business-comprasperu-web`. Se publica a mano con Actions → `deploy-web`. | Cloudflare Pages |
 | `scripts/` | `cargar-avisos-telegram` (avisos ya enviados) y `sembrar-targets` (qué lee ingress). | Local |
 | `docs/` | Arquitectura y decisiones. | — |

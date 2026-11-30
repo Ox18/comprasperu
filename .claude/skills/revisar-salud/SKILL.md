@@ -9,6 +9,7 @@ description: Revisar si el sistema está sano - APIs arriba, jobs corriendo, fal
 ```bash
 curl -s https://se-external-comprasperu-stores.onrender.com/health
 curl -s https://se-business-comprasperu-offers.onrender.com/health
+curl -s https://se-business-comprasperu-web.onrender.com/health
 ```
 
 **Base** (conexión desde `~/.config/compras-peru/supabase.env`, sin imprimirla):
