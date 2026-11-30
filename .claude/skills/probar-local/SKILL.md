@@ -24,8 +24,16 @@ STORES_RENDER_URL=http://127.0.0.1:8031 STORES_MAC_URL=http://127.0.0.1:8032 POR
 ```
 (o `npm run dev` con wrangler). Sin `OFFERS_API_KEY` no pide clave.
 
-**Jobs** (`jb-comprasperu-*`): `npm install && npm run dev` (`wrangler dev --test-scheduled`), luego
-`curl "http://127.0.0.1:8787/__scheduled?cron=*"`. Necesitan `.dev.vars` con la conexión a una base de prueba
-(nunca commitear `.dev.vars`). egress y summary deben seguir con `SEND_MODE=dry-run`.
+**Jobs** (`jb-comprasperu-*`): necesitan `.dev.vars` con la conexión a una base de prueba (nunca commitear `.dev.vars`).
+`npm run dev` solo **no** basta: toma las variables de `wrangler.jsonc`, y ahí egress y summary están en `telegram`
+(con el token en `.dev.vars` mandarían al grupo real). Levantarlos así:
+```bash
+# ingress y watch: contra la API Offers local (en wrangler.jsonc apuntan a Render)
+npx wrangler dev --test-scheduled --port 8787 --var OFFERS_API_URL:http://127.0.0.1:8788
+# egress y summary: SIEMPRE con dry-run
+npx wrangler dev --test-scheduled --port 8787 --var SEND_MODE:dry-run
+# una vuelta del cron
+curl "http://127.0.0.1:8787/__scheduled?cron=*"
+```
 
 Revisar el resultado en `sch_core.t_job_runs` y `sch_core.t_crash_log` (ver skill `revisar-salud`).
