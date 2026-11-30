@@ -40,7 +40,7 @@ export function Landing() {
         <PriceLine />
         <PriceTags stores={storeBySlug} />
         <div aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(to_right,oklch(0.93_0_0)_1px,transparent_1px),linear-gradient(to_bottom,oklch(0.93_0_0)_1px,transparent_1px)] bg-[size:48px_48px] [mask-image:radial-gradient(60%_60%_at_50%_30%,black,transparent)]" />
-        <div className="max-w-6xl mx-auto px-4 pt-20 pb-16 md:pt-28 md:pb-20 text-center space-y-7">
+        <div className="max-w-6xl mx-auto px-4 pt-10 pb-12 md:pt-28 md:pb-20 text-center space-y-6 md:space-y-7">
           <span className="inline-flex items-center gap-2 rounded-full border bg-background/80 px-3 py-1 text-xs font-medium shadow-sm">
             <span className="size-2 rounded-full bg-lime ring-2 ring-lime/30" /> Precios de {stores.length || 'muchas'} tiendas, actualizados cada día
           </span>
@@ -144,19 +144,19 @@ function Shelf({ title, subtitle, icon, params, stores }: {
   if (items && !items.length) return null
   const scroll = (dir: number) => row.current?.scrollBy({ left: dir * row.current.clientWidth * 0.8, behavior: 'smooth' })
   return (
-    <section className="max-w-6xl mx-auto px-4 mt-16">
-      <div className="flex items-end justify-between gap-4 mb-6">
+    <section className="max-w-6xl mx-auto px-4 mt-12 sm:mt-16">
+      <div className="flex items-end justify-between gap-4 mb-4 sm:mb-6">
         <div>
-          <h2 className="text-2xl font-semibold tracking-tight flex items-center gap-2 [&_svg]:size-6 [&_svg]:text-saving">{icon} {title}</h2>
-          <p className="text-muted-foreground">{subtitle}</p>
+          <h2 className="text-lg sm:text-2xl font-semibold tracking-tight flex items-center gap-2 [&_svg]:size-5 sm:[&_svg]:size-6 [&_svg]:shrink-0 [&_svg]:text-saving">{icon} {title}</h2>
+          <p className="text-sm sm:text-base text-muted-foreground">{subtitle}</p>
         </div>
         <div className="flex items-center gap-2 shrink-0">
-          <a href={more} className="text-sm font-medium underline underline-offset-4 mr-2 hidden sm:inline">Ver todas</a>
-          <Button variant="secondary" size="icon" className="rounded-full" onClick={() => scroll(-1)} aria-label="Anteriores"><ArrowLeft /></Button>
-          <Button variant="secondary" size="icon" className="rounded-full" onClick={() => scroll(1)} aria-label="Siguientes"><ArrowRight /></Button>
+          <a href={more} className="text-sm font-medium underline underline-offset-4 sm:mr-2 whitespace-nowrap">Ver todas</a>
+          <Button variant="secondary" size="icon" className="rounded-full hidden sm:inline-flex" onClick={() => scroll(-1)} aria-label="Anteriores"><ArrowLeft /></Button>
+          <Button variant="secondary" size="icon" className="rounded-full hidden sm:inline-flex" onClick={() => scroll(1)} aria-label="Siguientes"><ArrowRight /></Button>
         </div>
       </div>
-      <div ref={row} className="flex gap-5 overflow-x-auto scroll-row pb-4 -mx-1 px-1">
+      <div ref={row} className="flex gap-3 sm:gap-5 overflow-x-auto scroll-row pb-4 -mx-1 px-1">
         {items
           ? items.map((p) => <ProductTile key={p.id} product={p} stores={stores} compact />)
           : Array.from({ length: 4 }, (_, i) => <TileSkeleton key={i} compact />)}
