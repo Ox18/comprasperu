@@ -108,7 +108,7 @@ src/ (o app/ en Python)
 | `se-business-comprasperu-offers/` | **API Offers**: el adaptador que usan los jobs. Recibe tienda, filtro, límite, página y categoría, y llama a la API de Render o a la de la Mac (por Cloudflare Tunnel). | Render (Node). El Worker de Cloudflare queda como alternativa, sin uso |
 | `se-external-comprasperu-stores/` | **API de tiendas**: habla directo con cada tienda. Un código, dos roles: `render` (31 tiendas que aceptan servidores) y `mac` (Ripley, Falabella, EFE, La Curacao, Marathon). | Render y MacBook (apagada por ahora) |
 | `jb-comprasperu-ingress/` | Captura ofertas por filtros y las guarda (`capture_offers`). | Cloudflare (cron) |
-| `jb-comprasperu-egress/` | Guarda el histórico y avisa por Telegram, sin repetir (idempotencia en Supabase). | Cloudflare (cron) |
+| `jb-comprasperu-egress/` | Elige las ofertas que valen (descuento real según el historial) y avisa por Telegram, sin repetir (idempotencia en Supabase). El historial lo guardan ingress y watch con `capture_offers`. | Cloudflare (cron) |
 | `jb-comprasperu-watch/` | Vuelve a consultar, por su id, los productos sin precio de hoy. Varias veces al día. | Cloudflare (cron) |
 | `jb-comprasperu-summary/` | Resumen con imagen en Telegram varias veces al día. | Cloudflare (cron) |
 | `st-comprasperu-web/` | Web del comparador (compras-peru.pages.dev). Lee todo de `se-business-comprasperu-web`. Se publica a mano con Actions → `deploy-web`. | Cloudflare Pages |
