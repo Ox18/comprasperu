@@ -47,8 +47,8 @@ Arquitectura y decisiones: `docs/arquitectura.md`. Arranque y vuelta atrás: `do
 
 ## Diagrama
 `docs/arquitectura.png` (README y `docs/arquitectura.md`) es un diagrama de contenedores (estilo C4), horizontal, dibujado con
-`docs/diagrama.py` (posiciones a mano, sin dependencias). Las tablas que usa cada pieza van como insignias (A, B, C, D). Si cambia una pieza, editar el script y regenerar:
-`python3 docs/diagrama.py /tmp/a.svg` y captura con Chrome headless (`--window-size=3000,1780 --screenshot=docs/arquitectura.png file:///tmp/a.svg`).
+`docs/diagrama.py` (posiciones a mano, sin dependencias). Las tablas que usa cada pieza se indican con los códigos de la leyenda (A, B, C, D). Si cambia una pieza, editar el script y regenerar:
+`python3 docs/diagrama.py /tmp/a.svg` y captura con Chrome headless (`--window-size=3160,1990 --screenshot=docs/arquitectura.png file:///tmp/a.svg`).
 
 ## Lo que tiene el agente en este repo
 - **Reglas por carpeta:** cada pieza tiene su `CLAUDE.md` con lo propio de ella.
