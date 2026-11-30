@@ -11,7 +11,7 @@ cada producto ya capturado que todavía no tiene precio de hoy.
 
 ![Estructura de Compras Perú](docs/arquitectura.png)
 
-Diagrama de contenedores, de izquierda a derecha. Insignias: A = tabla de Supabase, B = registro de fallas,
+Diagrama de contenedores, de izquierda a derecha. Leyenda: A = tabla de Supabase, B = registro de fallas,
 C = tema de Telegram, D = Hyperdrive.
 Diagrama, dónde corre cada pieza y decisiones: [docs/arquitectura.md](docs/arquitectura.md). Cómo arrancar: [docs/arranque.md](docs/arranque.md).
 
