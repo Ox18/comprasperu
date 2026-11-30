@@ -90,7 +90,10 @@ Cada decisión con su fecha. Las del 2026-11-28/29 las tomó Wilmer.
   plan gratis). Orden: avisadas en Telegram (7 días), descuento ≥ 30 %, vistas en 7 días, resto. Si una tienda falla, no
   se insiste con ella en esa vuelta. El historial lo arma `capture_offers` por tramos (la regla de siempre).
 - **Mac apagada (2026-11-29).** Mientras no esté prendida: targets sembrados con `--sin-mac` y las 5 tiendas de la Mac en
-  `WATCH_SKIP_STORES`. Al prenderla: sembrar sin `--sin-mac` y quitarlas de esa variable.
+  `WATCH_SKIP_STORES`. Al prenderla: sembrar sin `--sin-mac` y quitarlas de esa variable. Además, ingress tiene
+  `INGRESS_RUNNER: "render"` y solo toma targets con `runner = 'render'`: para que lea los de la Mac hay que dejarlo
+  vacío (toma todos; la API Offers manda esas tiendas a la Mac) o correr otro ingress con `mac`, que hoy no existe.
+  Si no, solo watch los leería: 5 cada 30 min.
 - **Primero los errores de precio (2026-11-29).** ingress lee antes que nada, y cada 20 min, las páginas 1 a 3 de
   «mayor descuento» de cada tienda (sin categoría): ahí salen los errores de precio. El resto, cada hora.
 - **egress en modo prueba no marca ofertas** (solo registra en `t_notification_log` con `mode = dry-run`), así el envío
