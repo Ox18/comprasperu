@@ -1,7 +1,7 @@
 # Arranque («arranca»)
 
-Todo el código está listo y probado en local. Nada de esto se ha ejecutado: se hace cuando Wilmer diga **«arranca»**,
-en este orden. Cada paso se puede verificar antes de seguir y tiene vuelta atrás.
+El arranque se hizo el 2026-11-29 (PR #23 y #24), salvo la Mac (paso 2), que sigue apagada. Esta guía queda como
+registro y para rehacer una pieza, en este orden. Cada paso se puede verificar antes de seguir y tiene vuelta atrás.
 
 ## 0. Antes de empezar
 - **Cambiar la contraseña de la base en Supabase** (Project Settings → Database). Después actualizar:
@@ -21,6 +21,7 @@ en este orden. Cada paso se puede verificar antes de seguir y tiene vuelta atrá
 Los jobs usan su dirección en `OFFERS_API_URL`. El Worker de Cloudflare queda como alternativa.
 
 ## 2. API de tiendas en la Mac (rol mac: Ripley y Falabella)
+**Pendiente:** la Mac sigue apagada (ver «Mac apagada» en `arquitectura.md`).
 1. `cd se-external-comprasperu-stores && python3 -m venv .venv && .venv/bin/pip install -r requirements.txt`
 2. `~/.config/compras-peru/stores-mac.env` con `CAPTURE_KEY=<STORES_MAC_KEY>` (chmod 600).
 3. `cp deploy/mac/com.comprasperu.stores-mac.plist ~/Library/LaunchAgents/ && launchctl load ~/Library/LaunchAgents/com.comprasperu.stores-mac.plist`
@@ -32,11 +33,13 @@ Los jobs usan su dirección en `OFFERS_API_URL`. El Worker de Cloudflare queda c
    Si el túnel cambia de dirección, se repite solo este paso. Comprobar con `GET /health` de la API Offers (`"ruteo":"bd"`).
 
 ## 3. Cloudflare
+**Hecho el 2026-11-29** (PR #23): Hyperdrive `comprasperu` creado, su id ya está en los 4 `jb-comprasperu-*/wrangler.jsonc`,
+e ingress y watch apuntan a la API Offers de Render (https://se-business-comprasperu-offers.onrender.com).
 1. Hyperdrive hacia Supabase (pooler, modo sesión):
    `npx wrangler hyperdrive create comprasperu --connection-string="$SUPABASE_POOLER_URL"`.
-   Poner el id en los 4 `jb-comprasperu-*/wrangler.jsonc` (`REEMPLAZAR-AL-ARRANCAR`) **por PR**.
-2. En el mismo PR: `STORES_RENDER_URL` y `STORES_MAC_URL` reales en `se-business-comprasperu-offers/wrangler.jsonc`, y
-   `OFFERS_API_URL` (la del Worker de API Offers) en ingress y watch.
+   Poner su id en los 4 `jb-comprasperu-*/wrangler.jsonc` **por PR**.
+2. En el mismo PR: `STORES_RENDER_URL` y `STORES_MAC_URL` reales en `se-business-comprasperu-offers/wrangler.jsonc`
+   (solo si se usa el Worker alternativo), y `OFFERS_API_URL` en ingress y watch (hoy, la API Offers de Render).
 3. Secretos (`npx wrangler secret put …` en cada carpeta):
    - API Offers: `STORES_RENDER_KEY`, `STORES_MAC_KEY`, `OFFERS_API_KEY`.
    - ingress y watch: `OFFERS_API_KEY`.
@@ -44,10 +47,12 @@ Los jobs usan su dirección en `OFFERS_API_URL`. El Worker de Cloudflare queda c
 4. GitHub → Settings → Secrets: `CLOUDFLARE_API_TOKEN` y `CLOUDFLARE_ACCOUNT_ID` (para `deploy-workers`).
 
 ## 4. Datos
+**Hecho el 2026-11-29**: avisos del bot cargados y targets sembrados con `--sin-mac` (la Mac está apagada).
 1. Últimos avisos del bot: `scripts/cargar-avisos-telegram` (solo agrega los nuevos).
 2. Qué leer: `scripts/sembrar-targets` (≈3,200 targets; idempotente).
 
 ## 5. Desplegar en dry-run (sin Telegram)
+**Hecho el 2026-11-29** (PR #23).
 Actions → **deploy-workers** → en este orden: `se-business-comprasperu-offers`, `jb-comprasperu-ingress`,
 `jb-comprasperu-watch`, `jb-comprasperu-egress`, `jb-comprasperu-summary` (egress y summary siguen en `dry-run`).
 Dejarlo correr unas horas y revisar:
@@ -60,6 +65,7 @@ select reason, count(*) from sch_core.t_notification_log where created_at > now(
 ```
 
 ## 6. Pasar a Telegram (reemplaza al bot de la Mac)
+**Hecho el 2026-11-29** (PR #24): egress y summary mandan al grupo; el bot y el resumen de la Mac están apagados.
 1. Apagar el bot y el resumen de la Mac:
    `launchctl bootout gui/$(id -u)/com.wilmer.compras-vigilante` y `…/com.wilmer.compras-resumen`.
 2. Cargar por última vez sus avisos (`scripts/cargar-avisos-telegram`) para que no se repitan.

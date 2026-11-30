@@ -159,7 +159,8 @@ Cada decisión con su fecha. Las del 2026-11-28/29 las tomó Wilmer.
 - **Todo cambio por Pull Request a `master`.** Nada directo.
 - **Un pipeline por pieza (2026-11-29).** Cada carpeta tiene su workflow con filtro de rutas: solo corre el de las
   carpetas que cambian. Render vuelve a desplegar un servicio solo si cambia su carpeta (`buildFilter`).
-- **Nada se despliega ni arranca** hasta que Wilmer diga «arranca».
+- **Arranque hecho el 2026-11-29** (PR #23 y #24), salvo la Mac. Desde ahí cada pieza se despliega como dice la skill
+  `desplegar`.
 
 ## Plan
 
@@ -176,6 +177,6 @@ Cada decisión con su fecha. Las del 2026-11-28/29 las tomó Wilmer.
 | 9 | 11 tiendas recuperadas (36 en total, Marathon incluida) y dirección de la Mac desde la base | hecho (PR #18, #19) |
 | 10 | Jobs desplegados en Cloudflare (parulitotv); Mac apagada | hecho (PR #23) |
 | 11 | egress y summary mandan al grupo; bot y resumen de la Mac apagados (sus avisos cargados) | hecho (PR #24) |
-| 12 | API de la web en el repo: búsqueda en vivo, detalle con historial, precio vigente (3 días) | PR #34, #35 |
-| 13 | La web (`st-comprasperu-web`) vive en el repo y se publica con `deploy-web` | PR de esta rama |
-| — | **Arranque** (Render, Mac, Cloudflare, Telegram, apagar el bot de la Mac) | espera «arranca»: [arranque.md](arranque.md) |
+| 12 | API de la web en el repo: búsqueda en vivo, detalle con historial, precio vigente (3 días) | hecho (PR #34, #35) |
+| 13 | La web (`st-comprasperu-web`) vive en el repo y se publica con `deploy-web` | hecho (PR #36) |
+| — | **Arranque** (Render, Mac, Cloudflare, Telegram, apagar el bot de la Mac) | hecho el 2026-11-29 salvo la Mac: [arranque.md](arranque.md) |
