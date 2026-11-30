@@ -1,96 +1,168 @@
-"""Diagrama horizontal: los datos van de izquierda (tiendas) a derecha (usuarios)."""
+"""Diagrama de contenedores (estilo C4) de Compras Perú, horizontal.
+
+Uso: python3 docs/diagrama.py /tmp/a.svg  y luego captura con Chrome headless (ver CLAUDE.md).
+Las tablas que usa cada pieza van como insignias (A = tablas, B = registro de fallas, C = temas de Telegram,
+D = conexión Hyperdrive) para no cruzar el dibujo con líneas hacia la base.
+"""
 import html
-W, H = 2900, 1130
-C = {  # fondo, borde, texto
- "render": ("#f3efff", "#7c3aed", "#2e1065"), "job": ("#fff3e6", "#ea580c", "#431407"),
- "db": ("#e8f0ff", "#2563eb", "#172554"), "web": ("#f0fbd9", "#65a30d", "#1a2e05"),
- "ext": ("#f4f4f5", "#52525b", "#18181b"), "mac": ("#fafafa", "#a1a1aa", "#52525b")}
-out = []
-def group(x, y, w, h, title, kind, dashed=False):
-    bg, bd, tx = C[kind]
-    out.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="22" fill="{bg}" fill-opacity=".55" stroke="{bd}" stroke-width="2" {"stroke-dasharray=\"10 8\"" if dashed else ""}/>')
-    out.append(f'<text x="{x+20}" y="{y+34}" font-size="19" font-weight="700" fill="{bd}">{html.escape(title)}</text>')
-def box(x, y, w, h, title, lines, kind, shape="rect"):
-    bg, bd, tx = C[kind]
-    if shape == "db":
-        out.append(f'<path d="M{x},{y+14} a{w/2},14 0 0,0 {w},0 a{w/2},14 0 0,0 {-w},0 v{h-28} a{w/2},14 0 0,0 {w},0 v{-(h-28)}" fill="#fff" stroke="{bd}" stroke-width="2.5"/>')
-        ty = y + 46
-    else:
-        out.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="14" fill="#fff" stroke="{bd}" stroke-width="2.5"/>')
-        ty = y + 34 if lines else y + h / 2 + 8
-    out.append(f'<text x="{x+w/2}" y="{ty}" font-size="21" font-weight="700" fill="{tx}" text-anchor="middle">{html.escape(title)}</text>')
-    for i, l in enumerate(lines):
-        out.append(f'<text x="{x+w/2}" y="{ty+28+i*25}" font-size="17.5" fill="#3f3f46" text-anchor="middle">{html.escape(l)}</text>')
-def arrow(pts, label=None, lx=None, ly=None, color="#52525b", dashed=False):
+import sys
+
+W, H = 3000, 1560
+BLUE, BLUE_D = "#4f9fd6", "#3b7fb4"
+GREY, GREY_D = "#8c8597", "#6f6879"
+PERSON = "#2b5fa8"
+BADGE = {"A": "#c13bd4", "B": "#d6336c", "C": "#7a9a2e", "D": "#7c4dff"}
+out: list[str] = []
+e = html.escape
+
+
+def group(x, y, w, h, title, fill, stroke, dashed=False):
+    dash = 'stroke-dasharray="10 7"' if dashed else ""
+    out.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="6" fill="{fill}" stroke="{stroke}" stroke-width="2.5" {dash}/>')
+    if title:
+        out.append(f'<text x="{x + 14}" y="{y + 26}" font-size="17" font-weight="700" fill="{stroke}">{e(title)}</text>')
+
+
+def badges(x_right, y, codes):
+    for i, c in enumerate(reversed(codes)):
+        cx = x_right - 16 - i * 34
+        out.append(f'<circle cx="{cx}" cy="{y}" r="15" fill="{BADGE[c[0]]}" stroke="#fff" stroke-width="2"/>')
+        out.append(f'<text x="{cx}" y="{y + 5.5}" font-size="14" font-weight="800" fill="#fff" text-anchor="middle">{c}</text>')
+
+
+def box(x, y, name, tech, desc, w=320, h=124, color=BLUE, stroke=BLUE_D, dashed=False, codes=()):
+    dash = 'stroke-dasharray="9 6"' if dashed else ""
+    out.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="8" fill="{color}" stroke="{stroke}" stroke-width="2" {dash}/>')
+    out.append(f'<text x="{x + w / 2}" y="{y + 36}" font-size="21" font-weight="700" fill="#fff" text-anchor="middle">{e(name)}</text>')
+    out.append(f'<text x="{x + w / 2}" y="{y + 60}" font-size="14" fill="#e8f2fb" text-anchor="middle">[{e(tech)}]</text>')
+    for i, line in enumerate(desc):
+        out.append(f'<text x="{x + w / 2}" y="{y + 88 + i * 20}" font-size="15.5" fill="#fff" text-anchor="middle">{e(line)}</text>')
+    if codes:
+        badges(x + w, y - 22, codes)
+
+
+def db(x, y, code, name, tech, desc, w=300, h=118):
+    out.append(f'<path d="M{x},{y + 14} a{w / 2},14 0 0,0 {w},0 a{w / 2},14 0 0,0 {-w},0 v{h - 28} a{w / 2},14 0 0,0 {w},0 v{-(h - 28)}" '
+               f'fill="{BLUE}" stroke="{BLUE_D}" stroke-width="2"/>')
+    out.append(f'<text x="{x + w / 2}" y="{y + 52}" font-size="19" font-weight="700" fill="#fff" text-anchor="middle">{e(name)}</text>')
+    out.append(f'<text x="{x + w / 2}" y="{y + 74}" font-size="13.5" fill="#e8f2fb" text-anchor="middle">[{e(tech)}]</text>')
+    out.append(f'<text x="{x + w / 2}" y="{y + 96}" font-size="14.5" fill="#fff" text-anchor="middle">{e(desc)}</text>')
+    cx, cy = x - 34, y + h / 2
+    out.append(f'<line x1="{cx + 15}" y1="{cy}" x2="{x - 4}" y2="{cy}" stroke="{BADGE[code[0]]}" stroke-width="2" marker-end="url(#m{code[0]})"/>')
+    badges(cx + 16, cy, [code])
+
+
+def person(cx, cy, name, desc):
+    out.append(f'<rect x="{cx - 105}" y="{cy - 40}" width="210" height="120" rx="40" fill="{PERSON}" stroke="#1f4a86" stroke-width="2"/>')
+    out.append(f'<circle cx="{cx}" cy="{cy - 62}" r="46" fill="{PERSON}" stroke="#1f4a86" stroke-width="2"/>')
+    out.append(f'<text x="{cx}" y="{cy + 8}" font-size="21" font-weight="700" fill="#fff" text-anchor="middle">{e(name)}</text>')
+    out.append(f'<text x="{cx}" y="{cy + 30}" font-size="14" fill="#dbe7f7" text-anchor="middle">[Persona]</text>')
+    out.append(f'<text x="{cx}" y="{cy + 54}" font-size="15" fill="#fff" text-anchor="middle">{e(desc)}</text>')
+
+
+def external(x, y, name, tech, desc, w=280, h=124):
+    group(x - 15, y - 15, w + 30, h + 30, None, "#f6e3fb", "#d38ae6")
+    box(x, y, name, tech, desc, w, h, GREY, GREY_D)
+
+
+def arrow(pts, label=(), at=None, dashed=False, color="#27272a"):
     d = "M" + " L".join(f"{a},{b}" for a, b in pts)
-    out.append(f'<path d="{d}" fill="none" stroke="{color}" stroke-width="2.6" {"stroke-dasharray=\"9 7\"" if dashed else ""} stroke-linejoin="round" marker-end="url(#a{color[1:]})"/>')
+    dash = 'stroke-dasharray="9 6"' if dashed else ""
+    out.append(f'<path d="{d}" fill="none" stroke="{color}" stroke-width="2" {dash} stroke-linejoin="round" marker-end="url(#mk)"/>')
     if label:
-        if lx is None:
-            (x1, y1), (x2, y2) = pts[-2], pts[-1]; lx, ly = (x1 + x2) / 2, (y1 + y2) / 2 - 12
-        tw = len(label) * 9.2 + 18
-        out.append(f'<rect x="{lx-tw/2}" y="{ly-17}" width="{tw}" height="26" rx="13" fill="#fff" stroke="#e4e4e7"/>')
-        out.append(f'<text x="{lx}" y="{ly+2}" font-size="16" fill="{color}" text-anchor="middle" font-weight="600">{html.escape(label)}</text>')
+        if at is None:
+            (x1, y1), (x2, y2) = pts[0], pts[1]
+            at = ((x1 + x2) / 2, (y1 + y2) / 2)
+        lx, ly = at
+        n = len(label)
+        wmax = max(len(t) for t in label) * 8.4 + 14
+        top = ly - n * 19 / 2 - 4
+        out.append(f'<rect x="{lx - wmax / 2}" y="{top}" width="{wmax}" height="{n * 19 + 8}" fill="#fff"/>')
+        for i, t in enumerate(label):
+            out.append(f'<text x="{lx}" y="{top + 18 + i * 19}" font-size="14.5" font-weight="700" fill="#18181b" text-anchor="middle">{e(t)}</text>')
 
-# título y leyenda
-out.append('<text x="40" y="58" font-size="34" font-weight="800" fill="#18181b">Compras Perú · cómo viajan los datos</text>')
-out.append('<text x="40" y="92" font-size="19" fill="#52525b">De izquierda a derecha: las tiendas → se capturan → se guardan → se muestran en la web y se avisan por Telegram.</text>')
-lx = 1700
-for k, t in [("render", "Render"), ("job", "Cloudflare · jobs (parulitotv)"), ("db", "Supabase"), ("web", "Cloudflare · web (wdelgadoalama)")]:
-    out.append(f'<rect x="{lx}" y="44" width="22" height="22" rx="5" fill="{C[k][0]}" stroke="{C[k][1]}" stroke-width="2"/><text x="{lx+30}" y="62" font-size="18" fill="#3f3f46">{t}</text>')
-    lx += len(t) * 10 + 70
 
-# 1 · tiendas
-box(40, 440, 230, 120, "36 tiendas", ["VTEX, Falabella, Ripley,", "Shopify, Magento…"], "ext")
-# 2 · API de tiendas
-group(330, 200, 370, 620, "① API de tiendas", "render")
-box(360, 260, 310, 175, "se-external-…-stores", ["rol render (Render)", "/ofertas · /producto", "/buscar · /categorias", "/foto · /resumen/imagen"], "render")
-box(360, 600, 310, 150, "…-stores · rol mac", ["MacBook (apagada)", "Ripley, Falabella, EFE,", "La Curacao, Marathon"], "mac")
-arrow([(270, 480), (315, 480), (315, 350), (360, 350)])
-arrow([(270, 520), (315, 520), (315, 675), (360, 675)], color="#a1a1aa", dashed=True)
-# 3 · API Offers
-group(760, 200, 330, 620, "② Adaptador", "render")
-box(785, 420, 280, 160, "API Offers", ["se-business-…-offers", "elige Render o Mac", "/ofertas · /producto", "/buscar"], "render")
-arrow([(670, 350), (725, 350), (725, 470), (785, 470)])
-arrow([(670, 675), (725, 675), (725, 535), (785, 535)], "túnel", 725, 610, color="#a1a1aa", dashed=True)
-# 4 · jobs
-group(1150, 200, 380, 900, "③ Jobs (cron)", "job")
-box(1180, 250, 320, 110, "jb-…-ingress", ["cada minuto", "tienda + filtro + página"], "job")
-box(1180, 390, 320, 110, "jb-…-watch", ["cada 30 min", "productos sin precio de hoy"], "job")
-box(1180, 700, 320, 110, "jb-…-egress", ["cada minuto", "ofertas nuevas y bajas"], "job")
-box(1180, 850, 320, 110, "jb-…-summary", ["cada hora", "top sin repetir"], "job")
-arrow([(1065, 470), (1120, 470), (1120, 305), (1180, 305)], "capturas", 1120, 390)
-arrow([(1120, 445), (1180, 445)])
-# 5 · base
-group(1590, 200, 400, 620, "④ Supabase · db-core (sch_core)", "db")
-box(1625, 250, 330, 100, "t_products · t_offers", ["capture_offers"], "db", "db")
-box(1625, 375, 330, 100, "t_price_points", ["historial, solo si cambia"], "db", "db")
-box(1625, 500, 330, 100, "t_notification_log", ["avisos + id de Telegram"], "db", "db")
-box(1625, 625, 330, 170, "control", ["t_capture_targets · t_settings", "t_job_state · t_job_runs", "t_crash_log", "pg_cron 30 min: precios al día"], "db")
-arrow([(1500, 305), (1625, 305)], "guarda", 1562, 293)
-arrow([(1500, 445), (1560, 445), (1560, 320), (1625, 320)])
-arrow([(1500, 740), (1565, 740), (1565, 550), (1625, 550)], "registra", 1565, 640)
-arrow([(1500, 760), (1565, 760), (1565, 1020), (1340, 1020), (1340, 960)], None, color="#ea580c")  # placeholder removed below
-out.pop()
-# 6 · API web
-group(2050, 200, 330, 620, "⑤ API de la web", "render")
-box(2075, 330, 280, 200, "se-business-…-web", ["Render", "/api/products", "/api/products/:id", "/api/stores · /categories", "/api/img · /api/alerts"], "render")
-arrow([(1955, 300), (2010, 300), (2010, 400), (2075, 400)], "lee", 2010, 350)
-arrow([(2215, 330), (2215, 160), (925, 160), (925, 420)], "búsqueda en vivo", 1570, 160, color="#7c3aed", dashed=True)
-# 7 · web y usuarios
-group(2440, 200, 420, 400, "⑥ Web", "web")
-box(2465, 250, 370, 130, "st-comprasperu-web", ["Pages · compras-peru.pages.dev", "inicio · buscar · detalle"], "web")
-box(2465, 430, 370, 130, "redirect (Worker)", ["…wdelgadoalama.workers.dev", "→ compras-peru.pages.dev"], "web")
-arrow([(2355, 400), (2400, 400), (2400, 315), (2465, 315)])
-arrow([(2650, 430), (2650, 380)])
-box(2520, 680, 260, 90, "👤 Usuarios", [], "ext")
-arrow([(2650, 680), (2650, 560)])
-# Telegram
-box(2075, 900, 360, 150, "Telegram", ["temas 🔥 % y 💰 precio", "«Resumen del día»"], "ext")
-arrow([(1500, 780), (1570, 780), (1570, 940), (2075, 940)], "aviso con foto", 1800, 928, color="#ea580c")
-arrow([(1500, 905), (1540, 905), (1540, 1000), (2075, 1000)], "imagen del top + links", 1800, 988, color="#ea580c")
-arrow([(2520, 740), (2470, 740), (2470, 975), (2435, 975)], "lee", 2470, 860)
-arrow([(1180, 905), (690, 905), (690, 400), (670, 400)], "pide la imagen del resumen", 935, 893, color="#ea580c", dashed=True)
+# ── títulos ─────────────────────────────────────────────────────────────────────────────────────────────────────
+out.append('<text x="60" y="62" font-size="34" font-weight="800" fill="#18181b">Compras Perú · diagrama de contenedores</text>')
+out.append('<text x="60" y="96" font-size="18" fill="#52525b">Se lee de izquierda a derecha: personas → web → APIs → tiendas. Abajo, los jobs y la base.</text>')
 
-markers = "".join(f'<marker id="a{c[1:]}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="{c}"/></marker>' for c in ["#52525b", "#a1a1aa", "#7c3aed", "#ea580c"])
-svg = f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" font-family="-apple-system, Helvetica, Arial, sans-serif"><defs>{markers}</defs><rect width="{W}" height="{H}" fill="#fff"/>{"".join(out)}</svg>'
-import sys; open(sys.argv[1], "w").write(svg)
+# ── límites ─────────────────────────────────────────────────────────────────────────────────────────────────────
+out.append(f'<line x1="420" y1="130" x2="420" y2="{H - 30}" stroke="#3b82f6" stroke-width="6"/>')
+out.append(f'<line x1="474" y1="130" x2="474" y2="{H - 30}" stroke="#71717a" stroke-width="2" stroke-dasharray="14 10"/>')
+out.append(f'<line x1="2330" y1="130" x2="2330" y2="{H - 30}" stroke="#71717a" stroke-width="2" stroke-dasharray="14 10"/>')
+
+# ── personas y sistemas externos ───────────────────────────────────────────────────────────────────────────────
+person(210, 340, "Usuario", "busca y compara precios")
+external(70, 720, "Telegram", "Software System", ["grupo: temas 🔥 % y 💰 precio,", "«Resumen del día»"])
+external(2400, 280, "36 tiendas", "Software System", ["VTEX, Falabella, Ripley,", "Shopify, Magento…"])
+
+# ── web (Cloudflare, cuenta wdelgadoalama) ─────────────────────────────────────────────────────────────────────
+group(520, 130, 380, 370, "Cloudflare · wdelgadoalama", "#fdf6e3", "#e0b43c")
+box(550, 175, "compras-peru", "Worker: TypeScript", ["redirige *.workers.dev", "a la web"])
+box(550, 345, "st-comprasperu-web", "Pages: React, Vite", ["inicio, buscar, detalle"])
+
+# ── Render ─────────────────────────────────────────────────────────────────────────────────────────────────────
+group(970, 240, 1290, 280, "Render", "#eef6fd", "#3b82f6")
+box(1000, 345, "se-business-…-web", "Container: Node, TypeScript", ["API de la web: productos,", "detalle, tiendas, fotos"], codes=["A1", "A2", "A7"])
+box(1450, 345, "se-business-…-offers", "Container: Node, TypeScript", ["API Offers: elige", "Render o la Mac"], codes=["A5"])
+box(1900, 345, "se-external-…-stores", "Container: Python, FastAPI", ["rol render: /ofertas, /buscar,", "/foto, /resumen/imagen"])
+
+group(1880, 570, 380, 180, "MacBook (apagada)", "#fafafa", "#a1a1aa", dashed=True)
+box(1900, 610, "se-external-…-stores", "rol mac: Python, FastAPI", ["Ripley, Falabella, EFE…"], color="#9fb8cc", stroke="#7d97ab", dashed=True)
+
+# ── jobs (Cloudflare Workers, cuenta parulitotv) ───────────────────────────────────────────────────────────────
+group(520, 600, 830, 470, "Cloudflare Workers (cron) · parulitotv", "#fff4e8", "#ea7a26")
+box(550, 680, "jb-…-egress", "Worker cron: cada minuto", ["avisa ofertas nuevas", "y bajas de precio"], codes=["A1", "A3", "B1", "C1", "C2", "D1"])
+box(550, 900, "jb-…-summary", "Worker cron: cada hora", ["top de la hora en una", "imagen, sin repetir"], codes=["A1", "A3", "A6", "B1", "C3", "D1"])
+box(1000, 680, "jb-…-ingress", "Worker cron: cada minuto", ["captura por tienda,", "filtro y página"], codes=["A1", "A2", "A4", "B1", "D1"])
+box(1000, 900, "jb-…-watch", "Worker cron: cada 30 min", ["vuelve a mirar productos", "sin precio de hoy"], codes=["A1", "A2", "B1", "D1"])
+
+# ── base (Supabase) ────────────────────────────────────────────────────────────────────────────────────────────
+group(520, 1120, 1740, 400, "Supabase · db-core-comprasperu (sch_core)", "#ecfbea", "#4caf50")
+db(600, 1170, "A1", "t_products · t_offers", "PostgreSQL", "productos, ofertas, tiendas")
+db(1010, 1170, "A2", "t_price_points", "PostgreSQL", "historial, solo si cambia")
+db(1420, 1170, "A3", "t_notification_log", "PostgreSQL", "avisos + id de Telegram")
+db(1830, 1170, "A4", "t_capture_targets", "PostgreSQL", "qué lee ingress")
+db(600, 1350, "A5", "t_settings", "PostgreSQL", "dirección de la Mac")
+db(1010, 1350, "A6", "t_job_state", "PostgreSQL", "cortes de cada job")
+db(1420, 1350, "A7", "t_alerts", "PostgreSQL", "alertas de la web")
+db(1830, 1350, "B1", "t_job_runs · t_crash_log", "PostgreSQL", "vueltas y fallas")
+
+# ── leyenda ────────────────────────────────────────────────────────────────────────────────────────────────────
+group(60, 1120, 330, 400, "Insignias", "#fff", "#a1a1aa")
+legend = [("A1", "tabla de Supabase (abajo)"), ("B1", "registro de fallas"), ("C1", "tema «X% a Y% Descuento»"),
+          ("C2", "tema «S/ X a S/ Y Precio»"), ("C3", "tema «Resumen del día»"), ("D1", "Hyperdrive a Supabase")]
+for i, (c, t) in enumerate(legend):
+    y = 1180 + i * 52
+    badges(110, y, [c])
+    out.append(f'<text x="122" y="{y + 6}" font-size="16" fill="#3f3f46">{e(t)}</text>')
+out.append('<text x="80" y="1500" font-size="14" fill="#71717a">línea punteada = opcional o apagado</text>')
+
+# ── relaciones ─────────────────────────────────────────────────────────────────────────────────────────────────
+arrow([(315, 237), (550, 237)], ["Entra por la", "dirección vieja", "[HTTPS]"], at=(370, 237))
+arrow([(315, 407), (550, 407)], ["Ingresa a la web", "[HTTPS]"], at=(370, 407))
+arrow([(710, 299), (710, 345)])
+out.append('<text x="722" y="330" font-size="14.5" font-weight="700" fill="#18181b">Redirige [302]</text>')
+arrow([(870, 407), (1000, 407)], ["Invoca a", "las APIs", "[HTTPS]"], at=(935, 407))
+arrow([(1320, 407), (1450, 407)], ["Búsqueda", "en vivo", "[HTTPS]"], at=(1385, 407))
+arrow([(1770, 407), (1900, 407)], ["Pide ofertas", "[HTTPS]"], at=(1835, 407))
+arrow([(2220, 407), (2400, 407)], ["Lee listados y", "productos [HTTPS]"], at=(2310, 407))
+arrow([(1770, 450), (1835, 450), (1835, 672), (1900, 672)], ["Cloudflare", "Tunnel [HTTPS]"], at=(1835, 560), dashed=True, color="#71717a")
+arrow([(2220, 672), (2540, 672), (2540, 419)], ["Lee Ripley,", "Falabella… [HTTPS]"], at=(2540, 560), dashed=True, color="#71717a")
+arrow([(1320, 742), (1580, 742), (1580, 469)], ["Pide ofertas por tienda,", "filtro y página [HTTPS]"], at=(1580, 600))
+arrow([(1320, 962), (1660, 962), (1660, 469)], ["Pide productos", "por id [HTTPS]"], at=(1660, 860))
+arrow([(550, 742), (350, 742)], ["sendPhoto ·", "editMessage", "[Bot API]"], at=(460, 742))
+arrow([(550, 962), (460, 962), (460, 820), (350, 820)], ["Imagen del top", "+ links [Bot API]"], at=(460, 900))
+arrow([(210, 465), (210, 720)], ["Lee avisos", "y resúmenes"], at=(210, 600))
+arrow([(870, 742), (930, 742), (930, 1080), (2290, 1080), (2290, 450), (2220, 450)],
+      ["egress: fotos bloqueadas (/foto) · summary: imagen del resumen (/resumen/imagen) [HTTPS]"], at=(1600, 1080))
+arrow([(870, 1000), (930, 1000)])
+
+marker = ('<marker id="mk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">'
+          '<path d="M0,0 L10,5 L0,10 z" fill="#27272a"/></marker>')
+marker += "".join(f'<marker id="m{k}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">'
+                  f'<path d="M0,0 L10,5 L0,10 z" fill="{v}"/></marker>' for k, v in BADGE.items())
+svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" '
+       f'font-family="-apple-system, Helvetica, Arial, sans-serif"><defs>{marker}</defs>'
+       f'<rect width="{W}" height="{H}" fill="#fff"/>{"".join(out)}</svg>')
+open(sys.argv[1] if len(sys.argv) > 1 else "arquitectura.svg", "w").write(svg)
