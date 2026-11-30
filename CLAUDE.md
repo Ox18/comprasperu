@@ -13,6 +13,7 @@ Arquitectura y decisiones: `docs/arquitectura.md`. Arranque y vuelta atrás: `do
 | `se-external-comprasperu-stores/` | API de tiendas (Python/FastAPI), roles `render` y `mac` | Render · Mac por túnel |
 | `se-business-comprasperu-offers/` | API Offers (TS): elige Render o Mac según la tienda | Render (Node) · también Worker |
 | `se-business-comprasperu-web/` | API de la web compras-peru.pages.dev (TS): búsqueda, detalle e historial | Render (Node) |
+| `st-comprasperu-web/` | Web compras-peru.pages.dev (React/Vite); antes en `compras-comparador/frontend` | Cloudflare Pages (a mano: `deploy-web`) |
 | `jb-comprasperu-{ingress,egress,watch,summary}/` | Jobs (TS, cron) | Cloudflare Workers |
 | `scripts/` | Cargas locales (`sembrar-targets`, `cargar-avisos-telegram`) | Local |
 

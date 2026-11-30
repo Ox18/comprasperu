@@ -11,7 +11,7 @@ flowchart LR
 
   OFF["se-business-comprasperu-offers<br/>API Offers (adaptador)<br/>/ofertas?tienda&filtro&limite&page<br/>/producto?tienda&id<br/>/buscar?tienda&q"]
 
-  WEBSITE[["Web compras-peru.pages.dev"]]
+  WEBSITE[["st-comprasperu-web<br/>compras-peru.pages.dev"]]
   WEBAPI["se-business-comprasperu-web<br/>API de la web (Render)<br/>/api/products?q · /api/products/:id"]
   WEBSITE --> WEBAPI
   WEBAPI -->|"buscar en vivo"| OFF
@@ -176,5 +176,6 @@ Cada decisión con su fecha. Las del 2026-11-28/29 las tomó Wilmer.
 | 9 | 11 tiendas recuperadas (36 en total, Marathon incluida) y dirección de la Mac desde la base | hecho (PR #18, #19) |
 | 10 | Jobs desplegados en Cloudflare (parulitotv); Mac apagada | hecho (PR #23) |
 | 11 | egress y summary mandan al grupo; bot y resumen de la Mac apagados (sus avisos cargados) | hecho (PR #24) |
-| 12 | API de la web en el repo: búsqueda en vivo, detalle con historial, precio vigente (3 días) | PR de esta rama |
+| 12 | API de la web en el repo: búsqueda en vivo, detalle con historial, precio vigente (3 días) | PR #34, #35 |
+| 13 | La web (`st-comprasperu-web`) vive en el repo y se publica con `deploy-web` | PR de esta rama |
 | — | **Arranque** (Render, Mac, Cloudflare, Telegram, apagar el bot de la Mac) | espera «arranca»: [arranque.md](arranque.md) |

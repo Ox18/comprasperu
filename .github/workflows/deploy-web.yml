@@ -1,0 +1,26 @@
+# Publica st-comprasperu-web en Cloudflare Pages (proyecto compras-peru). SOLO a mano (Actions → Run workflow).
+# La web vive en otra cuenta de Cloudflare que los Workers, por eso usa sus propios secretos:
+# PAGES_CLOUDFLARE_API_TOKEN (permiso «Cloudflare Pages: Edit») y PAGES_CLOUDFLARE_ACCOUNT_ID.
+name: deploy-web
+
+on:
+  workflow_dispatch:
+
+jobs:
+  desplegar:
+    runs-on: ubuntu-latest
+    environment: cloudflare
+    defaults:
+      run:
+        working-directory: st-comprasperu-web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - run: npx wrangler@4.137.0 pages deploy dist --project-name compras-peru --branch main
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.PAGES_CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.PAGES_CLOUDFLARE_ACCOUNT_ID }}

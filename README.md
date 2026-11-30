@@ -108,7 +108,7 @@ src/ (o app/ en Python)
 | `jb-comprasperu-egress/` | Guarda el histórico y avisa por Telegram, sin repetir (idempotencia en Supabase). | Cloudflare (cron) |
 | `jb-comprasperu-watch/` | Vuelve a consultar, por su id, los productos sin precio de hoy. Varias veces al día. | Cloudflare (cron) |
 | `jb-comprasperu-summary/` | Resumen con imagen en Telegram varias veces al día. | Cloudflare (cron) |
-| `st-comprasperu-web/` | Web del comparador. | Cloudflare Pages |
+| `st-comprasperu-web/` | Web del comparador (compras-peru.pages.dev). Lee todo de `se-business-comprasperu-web`. Se publica a mano con Actions → `deploy-web`. | Cloudflare Pages |
 | `scripts/` | `cargar-avisos-telegram` (avisos ya enviados) y `sembrar-targets` (qué lee ingress). | Local |
 | `docs/` | Arquitectura y decisiones. | — |
 | `CLAUDE.md`, `.claude/` | Reglas, skills y permisos del agente que trabaja en este repo. | — |

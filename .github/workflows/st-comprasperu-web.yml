@@ -1,0 +1,21 @@
+# st-comprasperu-web: compila solo cuando un PR toca su carpeta (o este archivo). Las demás piezas no se ejecutan.
+name: st-comprasperu-web
+
+on:
+  pull_request:
+    branches: [master]
+    paths: ["st-comprasperu-web/**", ".github/workflows/st-comprasperu-web.yml", "!st-comprasperu-web/CLAUDE.md"]
+
+jobs:
+  compilar:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: st-comprasperu-web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build

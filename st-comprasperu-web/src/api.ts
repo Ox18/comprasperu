@@ -1,0 +1,134 @@
+// Cliente de la API del comparador (FastAPI en :8010, vía proxy de Vite).
+
+export type Store = { slug: string; name: string; host: string; card_name: string | null }
+export type Category = { slug: string; name: string; family: string }
+
+export type ProductCard = {
+  id: number
+  title: string
+  brand: string
+  image_url: string
+  category_slug: string | null
+  best_price: number | null
+  best_store_slug: string | null
+  best_discount_pct: number | null
+  change_pct: number | null
+  offers_count: number
+  best_url: string
+  best_card_price: number | null
+  best_card_name: string | null
+}
+
+export type Offer = {
+  store_slug: string
+  title: string
+  url: string
+  price: number | null
+  list_price: number | null
+  card_price: number | null
+  card_name: string | null
+  in_stock: boolean
+  discount_pct: number | null
+  list_seen?: boolean | null
+  list_reason?: 'tiendas' | 'historial' | null
+  max_seen?: number | null
+}
+
+export type HistoryPoint = { day: string; best_price: number | null; best_card_price: number | null }
+
+export type ProductDetail = ProductCard & {
+  offers: Offer[]
+  history: HistoryPoint[]
+  price_level: 'bajo' | 'habitual' | 'alto' | null
+  verdict: { kind: 'comprar' | 'esperar' | 'normal' | 'pocos_datos'; title: string; text: string } | null
+}
+
+export type Match = Offer & { score: number; checked_at: string; product_id: number }
+export type Comparison = {
+  status: 'idle' | 'running' | 'done' | 'error'
+  query: string | null
+  checked_at: string | null
+  report: { store: string; found: boolean; error: string }[]
+  matches: Match[]
+}
+
+export type StoreReport = { store: string; products: number; error: string }
+export type Facets = {
+  stores: Record<string, number>
+  brands: { name: string; count: number }[]
+  categories: Record<string, number>
+  price_min: number | null
+  price_max: number | null
+}
+export type ProductList = {
+  items: ProductCard[]; total: number; page: number; size: number
+  stores: StoreReport[] | null; facets: Facets | null
+}
+
+export type Filters = {
+  q: string
+  stores: string[]
+  brands: string[]
+  categories: string[]
+  sort: string
+  top: boolean
+  bajaron: boolean
+  discount: boolean
+  card: boolean
+  multi: boolean
+  errores: boolean
+  ids: string[]
+  min_price: number | null
+  max_price: number | null
+  page: number
+}
+
+export const EMPTY_FILTERS: Filters = {
+  q: '', stores: [], brands: [], categories: [], sort: 'relevancia', top: false, bajaron: false,
+  discount: false, card: false, multi: false, errores: false, ids: [], min_price: null, max_price: null, page: 1,
+}
+
+// En local, /api va al backend por el proxy de Vite. Publicada (compras-peru.pages.dev),
+// VITE_API_URL apunta a la API en Render.
+export const API_BASE = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '') ?? ''
+
+async function get<T>(path: string): Promise<T> {
+  const r = await fetch(API_BASE + path)
+  if (!r.ok) throw new Error(`${r.status} ${path}`)
+  return r.json()
+}
+
+export const api = {
+  products(f: Filters) {
+    const qs = new URLSearchParams()
+    Object.entries(f).forEach(([k, v]) => {
+      if (Array.isArray(v)) { if (v.length) qs.set(k, v.join(',')) }
+      else if (v !== null && v !== '' && v !== false) qs.set(k, String(v))
+    })
+    return get<ProductList>(`/api/products?${qs}`)
+  },
+  product: (id: number) => get<ProductDetail>(`/api/products/${id}`),
+  compare: (id: number, refresh = false) => get<Comparison>(`/api/products/${id}/compare${refresh ? '?refresh=true' : ''}`),
+  stores: () => get<Store[]>('/api/stores'),
+  categories: () => get<Category[]>('/api/categories'),
+  async createAlert(body: { product_id: number; target_price: number; channel: string; contact: string }) {
+    const r = await fetch(API_BASE + '/api/alerts', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+    if (!r.ok) throw new Error(await r.text())
+    return r.json()
+  },
+}
+
+export const soles = (v: number | null | undefined) =>
+  v == null ? '—' : `S/ ${v.toLocaleString('es-PE', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`
+
+// Las fotos pasan por la API: algunas tiendas (Ripley) bloquean el uso directo.
+// En Falabella se pide una versión de 400 px para que pese menos.
+export const img = (url: string) => {
+  if (!url) return ''
+  const small = url.replace(/\/width=\d+,height=\d+,quality=\d+/, '/width=400,height=400,quality=70')
+  return `${API_BASE}/api/img?u=${encodeURIComponent(small)}`
+}
