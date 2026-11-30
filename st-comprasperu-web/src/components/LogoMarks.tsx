@@ -46,7 +46,7 @@ export function MarkSquircle({ size = 36, dark = false }: { size?: number; dark?
 /** 4 · Sin ícono aparte: la «o» de «compras» es un punto lima con una flecha que baja. */
 export function MarkNone() { return null }
 
-function ODot({ size }: { size: number }) {
+export function ODot({ size }: { size: number }) {
   return (
     <svg width={size * 0.6} height={size * 0.6} viewBox="0 0 20 20" aria-hidden className="inline-block" style={{ verticalAlign: '-0.07em', margin: '0 0.03em' }}>
       <circle cx="10" cy="10" r="9.5" fill={LIME} />

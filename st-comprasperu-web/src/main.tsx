@@ -11,6 +11,7 @@ import { Favorites } from '@/pages/Favorites'
 import { CategoryMenu } from '@/components/CategoryMenu'
 import { useFavorites } from '@/favorites'
 import { Logo } from '@/components/Logo'
+import { Loader } from '@/components/Loader'
 import { Button } from '@/components/ui/button'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { go, searchLink } from '@/nav'
@@ -38,7 +39,7 @@ function Header({ query }: { query: string }) {
   const favs = useFavorites().list.length
   useEffect(() => setDraft(query), [query])
   return (
-    <header className="sticky top-0 z-30 border-b bg-background/80 backdrop-blur-xl">
+    <header className="sticky top-0 z-30 border-b bg-background/95">
       <div className="max-w-6xl mx-auto px-4 h-16 flex items-center gap-6">
         <Logo size={26} />
         <form role="search" className="flex-1 max-w-xl relative"
@@ -113,6 +114,7 @@ function App() {
         </main>
         <Footer />
       </div>
+      <Loader />
     </TooltipProvider>
   )
 }
