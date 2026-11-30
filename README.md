@@ -118,8 +118,9 @@ src/ (o app/ en Python)
 
 ## Reglas
 
-- Idempotencia en Supabase: un aviso se «reserva» con un `UPDATE … RETURNING` sobre `offers.notified_*`.
-- Historial solo cuando el precio cambia (`price_points`, único por oferta y día, fecha de Lima).
+- Idempotencia en Supabase: un aviso se «reserva» con un `UPDATE … RETURNING` sobre `sch_core.t_offers.notified_*`.
+- Historial solo cuando el precio cambia (`sch_core.t_price_points`, por intervalos `valid_from` → `last_seen_on`,
+  fecha de Lima): una fila por precio mientras no cambie.
 - Temas de Telegram: «X% a Y% Descuento» 🔥 y «S/ X a S/ Y Precio» 💰 (copias a precio solo desde 70 %).
 - Secretos solo en `.dev.vars`, `wrangler secret` o variables de Render; nunca en el repo.
 - Ramas `feat/…`, `fix/…`; nada directo a `master`.
