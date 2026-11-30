@@ -88,6 +88,20 @@ export const EMPTY_FILTERS: Filters = {
   discount: false, card: false, multi: false, errores: false, ids: [], min_price: null, max_price: null, page: 1,
 }
 
+/** Filtros desde la ruta (#/buscar?q=iphone&top=1&min_price=30). Las secciones de la portada usan lo mismo,
+ *  así «Ver todo» abre exactamente la lista que muestra la sección. */
+export function filtersFromParams(params: URLSearchParams): Filters {
+  const list = (k: string) => (params.get(k) ? params.get(k)!.split(',') : [])
+  const flag = (k: string) => params.get(k) === '1' || params.get(k) === 'true'
+  const num = (k: string) => (params.get(k) && !isNaN(Number(params.get(k))) ? Number(params.get(k)) : null)
+  return {
+    ...EMPTY_FILTERS, q: params.get('q') ?? '', sort: params.get('sort') ?? 'relevancia',
+    stores: list('stores'), categories: list('categories'), brands: list('brands'),
+    top: flag('top'), bajaron: flag('bajaron'), multi: flag('multi'), errores: flag('errores'),
+    discount: flag('discount'), card: flag('card'), min_price: num('min_price'), max_price: num('max_price'),
+  }
+}
+
 // En local, /api va al backend por el proxy de Vite. Publicada (compras-peru.pages.dev),
 // VITE_API_URL apunta a la API en Render.
 export const API_BASE = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '') ?? ''

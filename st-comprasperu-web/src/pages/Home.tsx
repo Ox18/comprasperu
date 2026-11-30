@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ArrowDown, CaretLeft, CaretRight, CircleNotch, Fire, FunnelSimple, Stack, X } from '@phosphor-icons/react'
-import { api, Category, EMPTY_FILTERS, Filters, ProductList, Store } from '@/api'
+import { api, Category, EMPTY_FILTERS, Filters, filtersFromParams as fromParams, ProductList, Store } from '@/api'
 import { activeFilters, FiltersPanel } from '@/components/Filters'
 import { ProductTile, TileSkeleton } from '@/components/ProductTile'
 import { Badge } from '@/components/ui/badge'
@@ -15,17 +15,6 @@ const SORTS: [string, string][] = [
   ['precio_desc', 'Mayor precio'],
   ['nuevos', 'Recién agregados'],
 ]
-
-/** Filtros iniciales desde la ruta: #/buscar?q=iphone&top=1&categories=tecnologia */
-function fromParams(params: URLSearchParams): Filters {
-  const list = (k: string) => (params.get(k) ? params.get(k)!.split(',') : [])
-  const flag = (k: string) => params.get(k) === '1' || params.get(k) === 'true'
-  return {
-    ...EMPTY_FILTERS, q: params.get('q') ?? '', sort: params.get('sort') ?? 'relevancia',
-    stores: list('stores'), categories: list('categories'), brands: list('brands'),
-    top: flag('top'), bajaron: flag('bajaron'), multi: flag('multi'), errores: flag('errores'),
-  }
-}
 
 export function Home({ params }: { params: URLSearchParams }) {
   const [filters, setFilters] = useState<Filters>(() => fromParams(params))

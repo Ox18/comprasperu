@@ -54,16 +54,22 @@ export class ProductsRepositoryImpl implements ProductsRepository {
     if (f.categories.length) w.push(`p.category_slug = any(${list(f.categories)})`);
     if (f.top) w.push("p.best_discount_pct >= 40");
     if (f.errores) {
-      // Más barato que en otra tienda (≥ 50 % más cara) o descuento grande pero creíble (70-95 % sobre un «antes» ≥ S/ 100).
-      w.push(`p.best_price >= 30 and (
-        exists (select 1 from sch_core.t_offers eo where eo.product_id = p.id and eo.store_slug <> p.best_store_slug
-                and eo.in_stock and eo.${FRESH} and eo.price >= p.best_price * 1.5)
-        or (p.best_discount_pct between 70 and 95 and p.best_price / (1 - p.best_discount_pct / 100.0) >= 100))`);
+      // Posible error de precio (sin importar si cuesta S/ 1 o S/ 1000):
+      //  · descuento de 70-95 % sobre un «antes» de al menos S/ 10 (más de 95 % es dato roto de la tienda), o
+      //  · cuesta la mitad o menos que en otra tienda con stock (y esa otra pide al menos S/ 10).
+      w.push(`(
+        (p.best_discount_pct between 70 and 95 and p.best_price / (1 - p.best_discount_pct / 100.0) >= 10)
+        or exists (select 1 from sch_core.t_offers eo where eo.product_id = p.id and eo.store_slug <> p.best_store_slug
+                   and eo.in_stock and eo.${FRESH} and eo.price >= greatest(p.best_price * 2, 10)))`);
     }
     if (f.ids.length) w.push(`p.id = any(${list(f.ids)}::int[])`);
-    if (f.bajaron) w.push("p.change_pct <= -10");
+    // Bajó ≥ 10 % y el precio nuevo empezó hoy (change_pct solo se recalcula al capturar; sin esto saldrían bajas de días atrás).
+    if (f.bajaron) w.push(`p.change_pct <= -10 and exists (
+      select 1 from sch_core.t_price_points bp join sch_core.t_offers bo on bo.id = bp.offer_id
+       where bo.product_id = p.id and bo.store_slug = p.best_store_slug and bo.${FRESH} and bp.price = p.best_price
+         and bp.valid_from = (now() at time zone 'America/Lima')::date)`);
     if (f.discount) w.push("p.best_discount_pct > 0");
-    if (f.card) w.push("exists (select 1 from sch_core.t_offers co where co.product_id = p.id and co.${FRESH} and co.card_price is not null)");
+    if (f.card) w.push(`exists (select 1 from sch_core.t_offers co where co.product_id = p.id and co.${FRESH} and co.card_price is not null)`);
     if (f.multi) w.push("p.offers_count >= 2");
     if (f.min_price !== null) w.push(`p.best_price >= ${push(f.min_price)}`);
     if (f.max_price !== null) w.push(`p.best_price <= ${push(f.max_price)}`);
