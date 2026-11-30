@@ -88,6 +88,18 @@ export const EMPTY_FILTERS: Filters = {
   discount: false, card: false, multi: false, errores: false, ids: [], min_price: null, max_price: null, page: 1,
 }
 
+/** Lo contrario de filtersFromParams: solo lo que difiere de EMPTY_FILTERS, para guardar los filtros en la ruta. */
+export function filtersToParams(f: Filters): Record<string, string> {
+  const out: Record<string, string> = {}
+  for (const [k, v] of Object.entries(f)) {
+    const def = (EMPTY_FILTERS as unknown as Record<string, unknown>)[k]
+    if (Array.isArray(v)) { if (v.length) out[k] = v.join(',') }
+    else if (v === true) out[k] = '1'
+    else if (v !== false && v !== null && v !== '' && v !== def) out[k] = String(v)
+  }
+  return out
+}
+
 /** Filtros desde la ruta (#/buscar?q=iphone&top=1&min_price=30). Las secciones de la portada usan lo mismo,
  *  así «Ver todo» abre exactamente la lista que muestra la sección. */
 export function filtersFromParams(params: URLSearchParams): Filters {
@@ -99,6 +111,7 @@ export function filtersFromParams(params: URLSearchParams): Filters {
     stores: list('stores'), categories: list('categories'), brands: list('brands'),
     top: flag('top'), bajaron: flag('bajaron'), multi: flag('multi'), errores: flag('errores'),
     discount: flag('discount'), card: flag('card'), min_price: num('min_price'), max_price: num('max_price'),
+    page: Math.max(1, num('page') ?? 1),
   }
 }
 

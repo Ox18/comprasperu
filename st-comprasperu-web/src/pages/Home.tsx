@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ArrowDown, CaretLeft, CaretRight, CircleNotch, Fire, FunnelSimple, Stack, X } from '@phosphor-icons/react'
-import { api, Category, EMPTY_FILTERS, Filters, filtersFromParams as fromParams, ProductList, Store } from '@/api'
+import { searchLink } from '@/nav'
+import { api, Category, EMPTY_FILTERS, Filters, filtersFromParams as fromParams, filtersToParams, ProductList, Store } from '@/api'
 import { activeFilters, FiltersPanel } from '@/components/Filters'
 import { ProductTile, TileSkeleton } from '@/components/ProductTile'
 import { Badge } from '@/components/ui/badge'
@@ -39,6 +40,34 @@ export function Home({ params }: { params: URLSearchParams }) {
       .finally(() => { if (!cancelled) setLoading(false) })
     return () => { cancelled = true }
   }, [filters])
+
+  // Los filtros viven en la ruta: al ir al detalle y volver, la lista queda igual (filtros, orden y página).
+  useEffect(() => {
+    const link = searchLink(filtersToParams(filters))
+    if (location.hash !== link) history.replaceState(null, '', link)
+    try { sessionStorage.setItem('lastSearch', link) } catch { /* sin almacenamiento */ }
+  }, [filters])
+
+  // Recordar hasta dónde bajó en esta lista y volver ahí al regresar.
+  useEffect(() => {
+    let raf = 0
+    const save = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => {
+      try { sessionStorage.setItem('scroll:' + location.hash, String(scrollY)) } catch { /* sin almacenamiento */ }
+    }) }
+    addEventListener('scroll', save, { passive: true })
+    return () => { removeEventListener('scroll', save); cancelAnimationFrame(raf) }
+  }, [])
+  // Se lee al montar, antes de que el «subir al inicio» del cambio de ruta guarde un 0 encima.
+  const savedY = useRef<number | null>(null)
+  if (savedY.current === null) {
+    try { savedY.current = Number(sessionStorage.getItem('scroll:' + location.hash) ?? 0) } catch { savedY.current = 0 }
+  }
+  useEffect(() => {
+    if (!data || !savedY.current) return
+    const y = savedY.current
+    savedY.current = 0
+    requestAnimationFrame(() => scrollTo(0, y))
+  }, [data])
 
   const change = (patch: Partial<Filters>) => setFilters((f) => ({ ...f, page: 1, ...patch }))
   const storeBy = Object.fromEntries(stores.map((s) => [s.slug, s]))

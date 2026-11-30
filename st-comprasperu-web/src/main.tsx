@@ -39,10 +39,10 @@ function Header({ query }: { query: string }) {
   const favs = useFavorites().list.length
   useEffect(() => setDraft(query), [query])
   return (
-    <header className="sticky top-0 z-30 border-b bg-background/95">
-      <div className="max-w-6xl mx-auto px-4 h-16 flex items-center gap-6">
+    <header className="sticky top-0 z-30 border-b bg-background">
+      <div className="max-w-6xl mx-auto px-4 py-2.5 md:py-0 md:h-16 flex flex-wrap md:flex-nowrap items-center gap-x-6 gap-y-2.5">
         <Logo size={26} />
-        <form role="search" className="flex-1 max-w-xl relative"
+        <form role="search" className="order-last md:order-none basis-full md:basis-auto flex-1 max-w-xl relative"
           onSubmit={(e) => { e.preventDefault(); go(searchLink({ q: draft.trim() })) }}>
           <MagnifyingGlass size={18} weight="duotone" className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <input type="search" value={draft} onChange={(e) => setDraft(e.target.value)} aria-label="Buscar productos"
@@ -61,13 +61,21 @@ function Header({ query }: { query: string }) {
             </Button>
           ))}
         </nav>
-        <Button variant="ghost" size="icon" asChild className="relative shrink-0">
+        <Button variant="ghost" size="icon" asChild className="relative shrink-0 ml-auto md:ml-0">
           <a href="#/favoritos" aria-label={`Favoritos (${favs})`}>
             <Heart size={20} weight="duotone" />
             {favs > 0 && <span className="absolute -top-0.5 -right-0.5 grid size-4 place-items-center rounded-full bg-deal text-[10px] font-semibold text-white">{favs}</span>}
           </a>
         </Button>
       </div>
+      <nav className="lg:hidden flex gap-2 overflow-x-auto scroll-row scroll-px-4 px-4 pb-2.5 -mt-0.5" aria-label="Accesos rápidos">
+        {QUICK.map(([label, Icon, params]) => (
+          <a key={label} href={searchLink(params)}
+            className="shrink-0 inline-flex items-center gap-1.5 rounded-full bg-muted px-3 py-1.5 text-xs font-medium">
+            <Icon size={14} weight="duotone" /> {label}
+          </a>
+        ))}
+      </nav>
     </header>
   )
 }

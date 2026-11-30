@@ -104,7 +104,7 @@ export function ProductPage({ id }: { id: number }) {
           <BreadcrumbItem><BreadcrumbLink href="#/">Inicio</BreadcrumbLink></BreadcrumbItem>
           <BreadcrumbSeparator />
           <BreadcrumbItem>
-            <BreadcrumbLink href="#/buscar" onClick={(e) => { if (history.length > 1) { e.preventDefault(); history.back() } }}>Resultados</BreadcrumbLink>
+            <BreadcrumbLink href={lastSearch()} onClick={(e) => { if (history.length > 1) { e.preventDefault(); history.back() } }}>Resultados</BreadcrumbLink>
           </BreadcrumbItem>
           <BreadcrumbSeparator />
           <BreadcrumbItem><BreadcrumbPage className="truncate max-w-56">{p.title}</BreadcrumbPage></BreadcrumbItem>
@@ -113,8 +113,8 @@ export function ProductPage({ id }: { id: number }) {
 
       <div className="grid md:grid-cols-[minmax(0,340px)_1fr] gap-10 items-start">
         <div className="space-y-4 md:sticky md:top-24">
-          <figure className="rounded-2xl border bg-white aspect-square p-10 grid place-items-center">
-            {p.image_url && <img {...imgProps(p.image_url)} alt={p.title} className="max-h-full object-contain" />}
+          <figure className="rounded-2xl border bg-white h-56 sm:h-auto sm:aspect-square p-6 sm:p-10 overflow-hidden">
+            {p.image_url && <img {...imgProps(p.image_url)} alt={p.title} className="h-full w-full object-contain" />}
           </figure>
           <Summary rows={rows.length} lowest={lowestEver(p)} current={best?.price ?? p.best_price}
             level={p.price_level} checkedAt={cmp?.checked_at ?? null} />
@@ -123,7 +123,7 @@ export function ProductPage({ id }: { id: number }) {
         <div className="space-y-6 min-w-0">
           <div className="space-y-1.5">
             <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{p.brand}</span>
-            <h1 className="text-2xl font-semibold tracking-tight leading-snug">{p.title}</h1>
+            <h1 className="text-xl sm:text-2xl font-semibold tracking-tight leading-snug">{p.title}</h1>
           </div>
 
           <div className="space-y-3">
@@ -132,7 +132,7 @@ export function ProductPage({ id }: { id: number }) {
               {saving > 0 ? `Ahorras ${soles(saving)} en` : 'Mejor precio en'} <StoreLogo store={storeBy[best?.store_slug ?? '']} size={20} /> {nameOf(best?.store_slug)}
             </span>
             <div className="flex items-baseline gap-3 flex-wrap">
-              <span className="text-4xl font-semibold tracking-tight tabular">{soles(best?.price ?? p.best_price)}</span>
+              <span className="text-3xl sm:text-4xl font-semibold tracking-tight tabular">{soles(best?.price ?? p.best_price)}</span>
               {best?.list_price && best.discount_pct ? <>
                 <s className="text-muted-foreground tabular">{soles(best.list_price)}</s>
                 <Badge className={best.list_seen === false ? 'bg-muted text-muted-foreground rounded-full line-through' : 'bg-deal text-white rounded-full'}>-{best.discount_pct}%</Badge>
@@ -147,9 +147,9 @@ export function ProductPage({ id }: { id: number }) {
 
           {p.verdict && <Verdict v={p.verdict} />}
 
-          <div ref={buyRef} className="flex flex-wrap gap-2">
+          <div ref={buyRef} className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
             {best && (
-              <Button asChild size="lg" className="rounded-xl">
+              <Button asChild size="lg" className="rounded-xl col-span-2">
                 <a href={best.url} target="_blank" rel="noreferrer">Comprar por {soles(best.price)} <ArrowSquareOut weight="duotone" /></a>
               </Button>
             )}
@@ -168,12 +168,12 @@ export function ProductPage({ id }: { id: number }) {
               <CompareStatus cmp={cmp} onRefresh={() => loadCompare(true)} />
             </div>
             <div className="rounded-2xl border overflow-hidden text-sm">
-              <div className="grid grid-cols-[1fr_6.5rem_7.5rem] gap-3 px-4 py-2.5 bg-muted/50 text-xs font-medium text-muted-foreground">
-                <span>Tienda</span><span className="text-right">Precio</span><span className="text-right">Precio especial</span>
+              <div className="grid grid-cols-[1fr_auto] sm:grid-cols-[1fr_6.5rem_7.5rem] gap-3 px-3 sm:px-4 py-2.5 bg-muted/50 text-xs font-medium text-muted-foreground">
+                <span>Tienda</span><span className="text-right">Precio</span><span className="text-right hidden sm:block">Precio especial</span>
               </div>
               {rows.map((o, i) => (
                 <a key={o.store_slug + o.url} href={o.url} target="_blank" rel="noreferrer"
-                  className={`grid grid-cols-[1fr_6.5rem_7.5rem] gap-3 items-center px-4 py-3 border-t hover:bg-muted/40 transition ${o.in_stock ? '' : 'opacity-50'}`}>
+                  className={`grid grid-cols-[1fr_auto] sm:grid-cols-[1fr_6.5rem_7.5rem] gap-3 items-center px-3 sm:px-4 py-3 border-t hover:bg-muted/40 transition ${o.in_stock ? '' : 'opacity-50'}`}>
                   <span className="min-w-0 flex items-center gap-2.5">
                     <StoreLogo store={storeBy[o.store_slug]} size={28} />
                     <span className="min-w-0">
@@ -201,8 +201,13 @@ export function ProductPage({ id }: { id: number }) {
                         <ListBadge o={o} />
                       </span>
                     ) : null}
+                    {o.card_price && (
+                      <span className="sm:hidden flex items-center justify-end gap-1 text-xs tabular text-saving">
+                        <CreditCard size={12} weight="duotone" />{soles(o.card_price)}
+                      </span>
+                    )}
                   </span>
-                  <span className="text-right">
+                  <span className="text-right hidden sm:block">
                     {o.card_price
                       ? <><b className="font-semibold tabular inline-flex items-center gap-1"><CreditCard size={14} weight="duotone" className="text-saving" />{soles(o.card_price)}</b>
                           <span className="block text-xs text-muted-foreground truncate">{o.card_name}</span></>
@@ -275,6 +280,9 @@ const lowestEver = (p: ProductDetail) => {
   return v.length ? Math.min(...v) : p.best_price
 }
 
+/** La última lista que vio (con sus filtros), para el enlace «Resultados». */
+const lastSearch = () => { try { return sessionStorage.getItem('lastSearch') || '#/buscar' } catch { return '#/buscar' } }
+
 const jump = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' })
 
 /** Barra que baja desde el encabezado al pasar el precio: foto, nombre, precio, accesos y «Comprar». */
@@ -283,7 +291,7 @@ function StickyBar({ show, title, image, price, discount, url }: {
 }) {
   return (
     <div aria-hidden={!show}
-      className={`fixed inset-x-0 top-16 z-20 border-b bg-background/95 transition duration-300 ${show ? 'translate-y-0 opacity-100' : '-translate-y-full opacity-0 pointer-events-none'}`}>
+      className={`hidden md:block fixed inset-x-0 top-16 z-20 border-b bg-background transition duration-300 ${show ? 'translate-y-0 opacity-100' : '-translate-y-full opacity-0 pointer-events-none'}`}>
       <div className="max-w-5xl mx-auto px-4 h-16 flex items-center gap-4">
         {image && <img {...imgProps(image)} alt="" className="size-10 rounded-lg border bg-white object-contain p-1" />}
         <div className="min-w-0 flex-1">
