@@ -170,6 +170,7 @@ Detalle, forzar un despliegue y vuelta atrás: skill `desplegar` y [docs/arranqu
 - Historial solo cuando el precio cambia (`sch_core.t_price_points`, por intervalos `valid_from` → `last_seen_on`,
   fecha de Lima): una fila por precio mientras no cambie.
 - Temas de Telegram: «X% a Y% Descuento» 🔥 y «S/ X a S/ Y Precio» 💰 (copias a precio solo desde 70 %).
-- Secretos solo en `.dev.vars`, `wrangler secret` o variables de Render; nunca en el repo.
-- Ramas `feat/…`, `fix/…`; nada directo a `master`.
+- Secretos solo en `~/.config/compras-peru/`, `.dev.vars` (local, sin commitear), `wrangler secret`, variables de
+  Render o GitHub Secrets; nunca en el repo.
+- Ramas `feat/…`, `fix/…`, `ci/…` o `chore/…`; todo por PR, nada directo a `master`.
 - Un pipeline por pieza: solo corre el de la carpeta que cambia.
