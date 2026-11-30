@@ -9,7 +9,9 @@ description: Cómo se despliega cada pieza (Render, Cloudflare, Supabase) y cóm
 |---|---|
 | `db-core-comprasperu` | Solo al mergear a `master` (pipeline con Liquibase). |
 | `se-external-comprasperu-stores` | Render `srv-dc645717lnhs73dv2ga0`: automático al mergear, solo si cambia su carpeta. |
-| `se-business-comprasperu-offers` | Render `srv-dc649kh7lnhs73dvdkag`: igual. |
+| `se-business-comprasperu-offers` | Render `srv-dc649kh7lnhs73dvdkag`: igual. (El Worker alternativo, con `deploy-workers`.) |
+| `se-business-comprasperu-web` | Render (id en el panel): igual. |
+| `st-comprasperu-web` | Manual: Actions → `deploy-web` (Cloudflare Pages, proyecto `compras-peru`). |
 | `jb-comprasperu-*` | Manual: Actions → `deploy-workers` → elegir la pieza. |
 
 **Forzar un despliegue en Render** (sin mostrar la clave):

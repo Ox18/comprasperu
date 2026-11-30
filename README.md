@@ -152,6 +152,18 @@ src/ (o app/ en Python)
 
 En la base, un pg_cron recalcula cada 30 min los productos con precio viejo (`sch_core.refresh_stale_products()`).
 
+## Desplegar
+
+| Pieza | Cómo |
+|---|---|
+| `db-core-comprasperu` | Al mergear a `master`: el pipeline aplica los cambios con Liquibase en Supabase. |
+| APIs en Render (tiendas, Offers, web) | Automático al mergear a `master`, solo si cambió su carpeta (`buildFilter` en `render.yaml`). |
+| Jobs (y el Worker alternativo de API Offers) | A mano: Actions → `deploy-workers` → elegir la pieza (cuenta de Cloudflare `parulitotv`). |
+| `st-comprasperu-web` | A mano: Actions → `deploy-web` (Cloudflare Pages). |
+| API de tiendas en la Mac | launchd + Cloudflare Tunnel (`deploy/mac/`). Hoy apagada. |
+
+Detalle, forzar un despliegue y vuelta atrás: skill `desplegar` y [docs/arranque.md](docs/arranque.md).
+
 ## Reglas
 
 - Idempotencia en Supabase: un aviso se «reserva» con un `UPDATE … RETURNING` sobre `sch_core.t_offers.notified_*`.
