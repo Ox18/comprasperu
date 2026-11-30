@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { onPending } from '@/api'
 
+// Letras del logo («o» = punto animado); las de «perú» van suaves.
+const LETTERS: [string, boolean][] = [...[...'compras'].map((c): [string, boolean] => [c, false]), ...[...'perú'].map((c): [string, boolean] => [c, true])]
 const LIME = '#c6f432'
 const INK = '#0b0b0c'
 
@@ -19,7 +21,7 @@ function AnimatedDot({ size }: { size: number }) {
   )
 }
 
-/** Cargador de página: barra fina arriba + logo animado al centro, sobre un fondo semitransparente que cubre toda la pantalla.
+/** Cargador de página: logo animado al centro (las letras hacen una ola y la «o» dibuja su flecha), sobre un fondo semitransparente que cubre toda la pantalla.
  *  Sale solo si la carga pasa de 250 ms (no parpadea) y anima solo transform/opacity/stroke (liviano). */
 export function Loader() {
   const [busy, setBusy] = useState(false)
@@ -36,17 +38,16 @@ export function Loader() {
   const size = 30
   return (
     <div role="status" aria-live="polite" className="fixed inset-0 z-50 animate-[fadeIn_.25s_ease-out]">
-      <div className="absolute inset-x-0 top-0 h-[3px] overflow-hidden bg-lime/20">
-        <span className="absolute inset-y-0 w-1/3 bg-lime animate-[slideBar_1.2s_cubic-bezier(.4,0,.2,1)_infinite]" />
-      </div>
       <div className="absolute inset-0 grid place-items-center bg-background/75">
         <div className="flex flex-col items-center gap-5 animate-[popIn_.35s_cubic-bezier(.2,.9,.3,1.2)]">
-          <span className="relative isolate font-bold tracking-[-0.055em] leading-none whitespace-nowrap text-[#0b0b0c]" style={{ fontSize: size * 1.6 }}>
-            c<AnimatedDot size={size} />mpras<span className="font-medium text-black/40">perú</span>
+          <span className="relative isolate font-bold tracking-[-0.055em] leading-none whitespace-nowrap text-[#0b0b0c]" style={{ fontSize: size * 1.6 }} aria-label="Compras Perú">
+            {LETTERS.map(([ch, soft], i) => (
+              <span key={i} className={`inline-block animate-[letterWave_1.6s_cubic-bezier(.45,0,.25,1)_infinite] ${soft ? 'font-medium text-black/40' : ''}`}
+                style={{ animationDelay: `${i * 0.07}s` }}>
+                {ch === 'o' ? <AnimatedDot size={size} /> : ch}
+              </span>
+            ))}
           </span>
-          <div className="relative h-1 w-44 overflow-hidden rounded-full bg-black/10">
-            <span className="absolute inset-y-0 w-1/2 rounded-full bg-lime animate-[slideBar_1.2s_cubic-bezier(.4,0,.2,1)_infinite]" />
-          </div>
           <span className="text-sm font-medium text-foreground/70">Buscando los mejores precios</span>
         </div>
       </div>
