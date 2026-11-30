@@ -78,4 +78,9 @@ select reason, count(*) from sch_core.t_notification_log where created_at > now(
 - Telegram: PR con `SEND_MODE: "dry-run"` y deploy de egress/summary; volver a cargar el bot de la Mac con
   `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.wilmer.compras-vigilante.plist`.
 - Jobs: `npx wrangler delete` en la carpeta del job, o quitar sus crons.
-- Base: cada cambio de Liquibase tiene su `--rollback`. `public` sigue intacto como respaldo.
+- Base: casi todos los cambios de Liquibase tienen su `--rollback`, con estas excepciones:
+  - `001` y `002` no tienen.
+  - Los dos de `013` son `SELECT 1`: no devuelven la `refresh_product_summary` anterior ni quitan el pg_cron.
+  - El de `006` vacía con `TRUNCATE … CASCADE` todos los datos de negocio (incluido `t_notification_log`).
+
+  El pipeline no prueba ningún rollback. `public` sigue intacto como respaldo.
