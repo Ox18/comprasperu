@@ -102,7 +102,7 @@ src/ (o app/ en Python)
 | Carpeta | Qué es | Dónde corre |
 |---|---|---|
 | `db-core-comprasperu/` | Esquema de Supabase (PostgreSQL) con Liquibase: cambios versionados, nunca a mano. | — |
-| `se-business-comprasperu-offers/` | **API Offers**: el adaptador que usan los jobs. Recibe tienda, filtro, límite, página y categoría, y llama a la API de Render o a la de la Mac (por Cloudflare Tunnel). | Cloudflare |
+| `se-business-comprasperu-offers/` | **API Offers**: el adaptador que usan los jobs. Recibe tienda, filtro, límite, página y categoría, y llama a la API de Render o a la de la Mac (por Cloudflare Tunnel). | Render (Node). El Worker de Cloudflare queda como alternativa, sin uso |
 | `se-external-comprasperu-stores/` | **API de tiendas**: habla directo con cada tienda. Un código, dos roles: `render` (tiendas que aceptan servidores) y `mac` (Ripley, Falabella). | Render y MacBook |
 | `jb-comprasperu-ingress/` | Captura ofertas por filtros y las guarda (`capture_offers`). | Cloudflare (cron) |
 | `jb-comprasperu-egress/` | Guarda el histórico y avisa por Telegram, sin repetir (idempotencia en Supabase). | Cloudflare (cron) |
