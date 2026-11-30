@@ -140,15 +140,17 @@ src/ (o app/ en Python)
 | `db-core-comprasperu/` | Esquema de Supabase (PostgreSQL) con Liquibase: cambios versionados, nunca a mano. | — |
 | `se-business-comprasperu-offers/` | **API Offers**: el adaptador que usan los jobs. Recibe tienda, filtro, límite, página y categoría, y llama a la API de Render o a la de la Mac (por Cloudflare Tunnel). | Render (Node). El Worker de Cloudflare queda como alternativa, sin uso |
 | `se-external-comprasperu-stores/` | **API de tiendas**: habla directo con cada tienda. Un código, dos roles: `render` (31 tiendas que aceptan servidores) y `mac` (Ripley, Falabella, EFE, La Curacao, Marathon). | Render y MacBook (apagada por ahora) |
-| `jb-comprasperu-ingress/` | Captura ofertas por filtros y las guarda (`capture_offers`). | Cloudflare (cron) |
-| `jb-comprasperu-egress/` | Elige las ofertas que valen (descuento real según el historial) y avisa por Telegram, sin repetir (idempotencia en Supabase). El historial lo guardan ingress y watch con `capture_offers`. | Cloudflare (cron) |
-| `jb-comprasperu-watch/` | Vuelve a consultar, por su id, los productos sin precio de hoy. Varias veces al día. | Cloudflare (cron) |
-| `jb-comprasperu-summary/` | Resumen con imagen en Telegram varias veces al día. | Cloudflare (cron) |
+| `jb-comprasperu-ingress/` | Captura ofertas por filtros y las guarda (`capture_offers`). Páginas 1–3 de mayor descuento cada 20 min; el resto, cada hora. | Cloudflare (cron cada minuto) |
+| `jb-comprasperu-egress/` | Elige las ofertas que valen (descuento real según el historial) y avisa por Telegram, sin repetir (idempotencia en Supabase). El historial lo guardan ingress y watch con `capture_offers`. | Cloudflare (cron cada minuto) |
+| `jb-comprasperu-watch/` | Vuelve a consultar, por su id, los productos sin precio de hoy, y borra logs de más de 30 días. | Cloudflare (cron cada 30 min) |
+| `jb-comprasperu-summary/` | Resumen con imagen en Telegram a las 9, 13, 18 y 22 h de Lima. | Cloudflare (cron `0 14,18,23,3` UTC) |
 | `se-business-comprasperu-web/` | **API de la web**: búsqueda (en vivo por la API Offers + base), detalle con historial, tiendas, categorías, fotos y alertas. Pública, CORS solo para la web. | Render (Node) |
 | `st-comprasperu-web/` | Web del comparador (compras-peru.pages.dev). Lee todo de `se-business-comprasperu-web`. Se publica a mano con Actions → `deploy-web`. | Cloudflare Pages |
 | `scripts/` | `cargar-avisos-telegram` (avisos ya enviados) y `sembrar-targets` (qué lee ingress). | Local |
 | `docs/` | Arquitectura y decisiones. | — |
 | `CLAUDE.md`, `.claude/` | Reglas, skills y permisos del agente que trabaja en este repo. | — |
+
+En la base, un pg_cron recalcula cada 30 min los productos con precio viejo (`sch_core.refresh_stale_products()`).
 
 ## Reglas
 
