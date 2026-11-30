@@ -60,7 +60,8 @@ Cada decisión con su fecha. Las del 2026-11-28/29 las tomó Wilmer.
   campo `term` para Falabella y Tottus, cuyos listados van siempre por categoría; no ordenan por descuento:
   se usa su evento de ofertas y se ordena por descuento dentro de la página).
 - **Un solo código de API de tiendas, dos lugares.** `se-external-comprasperu-stores` en Render (tiendas que
-  aceptan servidores) y en la Mac (Ripley, Falabella: Cloudflare devuelve 403 a servidores).
+  aceptan servidores) y en la Mac (Ripley y Falabella: Cloudflare devuelve 403 a servidores; también EFE, La Curacao y
+  Marathon, ver «Tiendas recuperadas»).
 - **El túnel va entre API Offers y la API de la Mac.** Los jobs siempre llaman a `se-business-comprasperu-offers`;
   si la Mac está apagada queda en `t_crash_log` (`mac_apagada`) y `jb-comprasperu-watch` lo recupera después.
 - **Dirección de la Mac en la base (2026-11-29).** `sch_core.t_settings` guarda `stores_mac_url` y `mac_stores`; la API

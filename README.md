@@ -19,7 +19,7 @@ Revisar `ram-presupuesto` antes y apagar todo al terminar (Ctrl-C en cada termin
 | Pieza | Puerto |
 |---|---|
 | API de tiendas, rol render | 8031 |
-| API de tiendas, rol mac (Ripley, Falabella) | 8032 |
+| API de tiendas, rol mac (Ripley, Falabella, EFE, La Curacao, Marathon) | 8032 |
 | API Offers | 8788 |
 | Jobs (uno a la vez, o cambiar `--port`) | 8787 |
 
@@ -35,7 +35,8 @@ liquibase --changelog-file=changelog.yaml --url=jdbc:postgresql://localhost:5432
 cd se-external-comprasperu-stores
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt   # solo la primera vez
 CAPTURE_ROLE=render .venv/bin/uvicorn app.main:app --port 8031       # tiendas sin anti-robot
-CAPTURE_ROLE=mac    .venv/bin/uvicorn app.main:app --port 8032       # Ripley y Falabella (otra terminal)
+CAPTURE_ROLE=mac CAPTURE_STORES=ripley,falabella,efe,curacao,marathon \
+  .venv/bin/uvicorn app.main:app --port 8032                         # las de la Mac (otra terminal)
 
 # probar
 curl "http://127.0.0.1:8031/ofertas?tienda=plazavea&filtro=descuento&limite=5"
@@ -43,6 +44,8 @@ curl "http://127.0.0.1:8031/categorias?tienda=tottus"     # Falabella, Tottus y 
 .venv/bin/python -m pytest -q tests
 ```
 Filtros: `descuento`, `menor-precio`, `mayor-precio`, `nuevos`, `recomendados`.
+`CAPTURE_ROLE` solo da el nombre; qué tiendas atiende cada proceso lo decide `CAPTURE_STORES` (vacía = las 36).
+En Render (`render.yaml`) y en la Mac (`deploy/mac/`) ya viene puesta.
 
 **3. API Offers** (`se-business-comprasperu-offers`):
 ```bash
@@ -103,7 +106,7 @@ src/ (o app/ en Python)
 |---|---|---|
 | `db-core-comprasperu/` | Esquema de Supabase (PostgreSQL) con Liquibase: cambios versionados, nunca a mano. | — |
 | `se-business-comprasperu-offers/` | **API Offers**: el adaptador que usan los jobs. Recibe tienda, filtro, límite, página y categoría, y llama a la API de Render o a la de la Mac (por Cloudflare Tunnel). | Render (Node). El Worker de Cloudflare queda como alternativa, sin uso |
-| `se-external-comprasperu-stores/` | **API de tiendas**: habla directo con cada tienda. Un código, dos roles: `render` (tiendas que aceptan servidores) y `mac` (Ripley, Falabella). | Render y MacBook |
+| `se-external-comprasperu-stores/` | **API de tiendas**: habla directo con cada tienda. Un código, dos roles: `render` (31 tiendas que aceptan servidores) y `mac` (Ripley, Falabella, EFE, La Curacao, Marathon). | Render y MacBook (apagada por ahora) |
 | `jb-comprasperu-ingress/` | Captura ofertas por filtros y las guarda (`capture_offers`). | Cloudflare (cron) |
 | `jb-comprasperu-egress/` | Guarda el histórico y avisa por Telegram, sin repetir (idempotencia en Supabase). | Cloudflare (cron) |
 | `jb-comprasperu-watch/` | Vuelve a consultar, por su id, los productos sin precio de hoy. Varias veces al día. | Cloudflare (cron) |
