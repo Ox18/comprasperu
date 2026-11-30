@@ -62,7 +62,7 @@ CAPTURE_ROLE=mac CAPTURE_STORES=ripley,falabella,efe,curacao,marathon \
 
 # probar
 curl "http://127.0.0.1:8031/ofertas?tienda=plazavea&filtro=descuento&limite=5"
-curl "http://127.0.0.1:8031/categorias?tienda=tottus"     # Falabella, Tottus y Ripley piden categoria
+curl "http://127.0.0.1:8031/categorias?tienda=tottus"     # Falabella, Tottus, Sodimac, Ripley y Vivanda piden categoria
 .venv/bin/python -m pytest -q tests
 ```
 Filtros: `descuento`, `menor-precio`, `mayor-precio`, `nuevos`, `recomendados`.

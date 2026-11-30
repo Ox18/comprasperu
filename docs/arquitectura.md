@@ -57,8 +57,8 @@ Cada decisión con su fecha. Las del 2026-11-28/29 las tomó Wilmer.
 - **Filtros en vez de recorrido completo (2026-11-28).** Tottus tiene 1,152 categorías: leerla entera toma más
   de una hora. Se leen solo los listados que la tienda ya ordena: mayor descuento, menor precio, mayor precio,
   nuevos, recomendados, por páginas. `t_capture_targets` guarda tienda + filtro + página (+ categoría en el
-  campo `term` para Falabella y Tottus, cuyos listados van siempre por categoría; no ordenan por descuento:
-  se usa su evento de ofertas y se ordena por descuento dentro de la página).
+  campo `term` para Falabella, Tottus, Sodimac, Ripley y Vivanda, cuyos listados van siempre por categoría; Falabella y
+  Tottus no ordenan por descuento: se usa su evento de ofertas y se ordena por descuento dentro de la página).
 - **Un solo código de API de tiendas, dos lugares.** `se-external-comprasperu-stores` en Render (tiendas que
   aceptan servidores) y en la Mac (Ripley y Falabella: Cloudflare devuelve 403 a servidores; también EFE, La Curacao y
   Marathon, ver «Tiendas recuperadas»).

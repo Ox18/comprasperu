@@ -13,7 +13,7 @@ cd se-external-comprasperu-stores && python3 -m venv .venv && .venv/bin/pip inst
 CAPTURE_ROLE=render .venv/bin/uvicorn app.main:app --port 8031
 curl "http://127.0.0.1:8031/ofertas?tienda=plazavea&filtro=descuento&limite=5"
 ```
-Filtros: `descuento`, `menor-precio`, `mayor-precio`, `nuevos`, `recomendados`. Falabella, Tottus y Ripley piden `categoria`
+Filtros: `descuento`, `menor-precio`, `mayor-precio`, `nuevos`, `recomendados`. Falabella, Tottus, Sodimac, Ripley y Vivanda piden `categoria`
 (lista en `GET /categorias?tienda=<slug>`). Tests: `.venv/bin/python -m pytest -q tests`.
 
 **API Offers:**
