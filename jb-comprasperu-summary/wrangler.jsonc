@@ -7,7 +7,7 @@
   "compatibility_flags": ["nodejs_compat"],
   // Supabase por Hyperdrive. En local: CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE (no se escribe aquí).
   "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "78b5ff3a8780490ead7f0cdbf6ee36f6" }],
-  "triggers": { "crons": ["0 14,18,23,3 * * *"] }, // 9, 13, 18 y 22 h de Lima (como el resumen de la Mac)
+  "triggers": { "crons": ["0 * * * *"] }, // cada hora en punto; no repite ofertas (t_offers.summarized_at)
   "vars": { "SEND_MODE": "telegram", "SUMMARY_TOPIC": "7", "TOP": "10",
             "STORES_API_URL": "https://se-external-comprasperu-stores.onrender.com" }
   // Secretos (wrangler secret put): TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, STORES_API_KEY (cargados). Envío real desde 2026-11-29; vuelta atrás: "dry-run".

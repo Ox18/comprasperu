@@ -18,7 +18,16 @@ export class SummaryRepositoryImpl implements SummaryRepository {
         from sch_core.t_notification_log l
         join sch_core.t_offers o on o.id = l.offer_id
         left join sch_core.t_stores st on st.slug = o.store_slug
-       where l.created_at > ${since} and l.ok and l.mode = ${mode} and coalesce(l.reason, '') <> 'importado'`;
+       where l.created_at > ${since} and l.ok and l.mode = ${mode} and coalesce(l.reason, '') <> 'importado'
+         and (o.summarized_at is null or l.price <= o.summarized_price * 0.95)`;
+  }
+
+  async markSummarized(rows: SummaryRow[], at: Date): Promise<void> {
+    if (!rows.length) return;
+    const data = rows.map((r) => [r.offer_id, Number(r.price)]);
+    await this.sql`update sch_core.t_offers o set summarized_at = ${at}, summarized_price = v.price::numeric
+                     from (values ${this.sql(data)}) as v(id, price)
+                    where o.id = v.id::int`;
   }
 
   async saveCut(at: Date): Promise<void> {
