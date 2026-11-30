@@ -5,6 +5,7 @@
  *
  *   GET /ofertas?tienda=tottus&filtro=descuento&limite=50&page=1
  *   GET /producto?tienda=tottus&id=113712230
+ *   GET /buscar?tienda=plazavea&q=iphone&limite=24   (búsqueda de la web)
  *   GET /health
  * La dirección de la Mac y sus tiendas se leen de sch_core.t_settings (cada minuto); si no hay, de las variables.
  */
@@ -14,6 +15,9 @@ import { OffersServiceImpl } from "./features/offers/services/implements/offers.
 import { ProductController } from "./features/product/controller";
 import { productRoutes } from "./features/product/route";
 import { ProductServiceImpl } from "./features/product/services/implements/product.service.impl";
+import { SearchController } from "./features/search/controller";
+import { searchRoutes } from "./features/search/route";
+import { SearchServiceImpl } from "./features/search/services/implements/search.service.impl";
 import { SettingsRepositoryImpl } from "./features/settings/repositories/implements/settings.repository.impl";
 import { SettingsServiceImpl } from "./features/settings/services/implements/settings.service.impl";
 import { requireApiKey } from "./middlewares/auth.middleware";
@@ -59,6 +63,7 @@ function buildRoutes(env: Env): Route[] {
     } },
     ...offersRoutes(new OffersController(new OffersServiceImpl(router))),
     ...productRoutes(new ProductController(new ProductServiceImpl(router))),
+    ...searchRoutes(new SearchController(new SearchServiceImpl(router))),
   ];
 }
 

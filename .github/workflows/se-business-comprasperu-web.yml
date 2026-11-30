@@ -1,0 +1,22 @@
+# se-business-comprasperu-web: compila solo cuando un PR toca su carpeta (o este archivo). Las demás piezas no se ejecutan.
+name: se-business-comprasperu-web
+
+on:
+  pull_request:
+    branches: [master]
+    paths: ["se-business-comprasperu-web/**", ".github/workflows/se-business-comprasperu-web.yml", "!se-business-comprasperu-web/CLAUDE.md"]
+
+jobs:
+  compilar:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: se-business-comprasperu-web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm install --no-audit --no-fund
+      - run: npx tsc --noEmit
+      - run: npm run build:node   # lo mismo que corre Render al desplegar

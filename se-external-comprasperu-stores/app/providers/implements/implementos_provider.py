@@ -67,6 +67,16 @@ class ImplementosProvider:
                 seen[i.external_id] = i
         return list(seen.values())[:limit]
 
+    async def search(self, store: str, query: str, limit: int) -> list[StoreItem]:
+        """La misma API de búsqueda de su web, con la palabra (word)."""
+        data = await self._get("/search", {"branchCode": "", "category": "", "word": query, "pageSize": PAGE_SIZE,
+                                           "documentId": 0, "showPrice": 1, "page": 1}) or {}
+        seen: dict[str, StoreItem] = {}
+        for i in (to_store_item(a, self.store) for a in data.get("articles") or []):
+            if i and i.external_id not in seen:
+                seen[i.external_id] = i
+        return list(seen.values())[:limit]
+
     async def product(self, store: str, external_id: str, url: str | None = None) -> StoreItem | None:
         data = await self._get(f"/{external_id}/data-sheet",
                                {"documentId": 0, "branchCode": "Tienda Comas", "location": ""})

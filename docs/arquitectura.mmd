@@ -1,30 +1,33 @@
 flowchart LR
   subgraph JOBS["Cloudflare Workers (cron)"]
-    ING["jb-compras-ingress<br/>cada X min<br/>tienda + filtro + página"]
-    EGR["jb-compras-egress<br/>guarda histórico<br/>notifica Telegram"]
-    WAT["jb-compras-watch<br/>varias veces al día<br/>productos sin precio de hoy"]
-    RES["jb-compras-resumen<br/>9 · 13 · 18 · 22 h<br/>texto + imagen"]
+    ING["jb-comprasperu-ingress<br/>tienda + filtro + página"]
+    EGR["jb-comprasperu-egress<br/>histórico + aviso Telegram"]
+    WAT["jb-comprasperu-watch<br/>productos sin precio de hoy"]
+    RES["jb-comprasperu-summary<br/>texto + imagen, varias veces al día"]
   end
 
-  OFF["API Offers (adaptador)<br/>GET /ofertas?tienda&filtro&limite&page<br/>GET /producto?tienda&id"]
+  OFF["se-business-comprasperu-offers<br/>API Offers (adaptador)<br/>/ofertas?tienda&filtro&limite&page<br/>/producto?tienda&id<br/>/buscar?tienda&q"]
+
+  WEBSITE[["Web compras-peru.pages.dev"]]
+  WEBAPI["se-business-comprasperu-web<br/>API de la web (Render)<br/>/api/products?q · /api/products/:id"]
+  WEBSITE --> WEBAPI
+  WEBAPI -->|"buscar en vivo"| OFF
+  WEBAPI -->|"capture_offers + lee historial"| P
 
   subgraph RENDER["Render"]
-    API["API<br/>tiendas sin anti-robot"]
+    API["se-external-comprasperu-stores<br/>rol render<br/>tiendas sin anti-robot"]
   end
   subgraph MAC["MacBook"]
-    APIMAC["API MAC<br/>tiendas con anti-robot"]
+    APIMAC["se-external-comprasperu-stores<br/>rol mac<br/>Ripley, Falabella"]
   end
-  PROXY["Cloudflare Tunnel<br/>+ clave"]
+  PROXY["Cloudflare Tunnel + clave"]
 
   ING --> OFF
   WAT --> OFF
   OFF -->|"tottus, metro, plazavea, oechsle…"| API
   OFF -->|"ripley, falabella"| PROXY --> APIMAC
 
-  API --> T1[Tottus] & T2[Metro] & T3[Plaza Vea] & T4[Otras]
-  APIMAC --> R1[Ripley] & R2[Falabella]
-
-  subgraph DB["Supabase (PostgreSQL)"]
+  subgraph DB["db-core-comprasperu · Supabase (PostgreSQL)"]
     P[(products / offers<br/>external_id + url)]
     H[(price_points<br/>solo si cambia)]
     N[(notification_log<br/>+ telegram message_id)]
@@ -33,11 +36,11 @@ flowchart LR
   ING -->|capture_offers| P
   WAT -->|capture_offers| P
   P --> H
-  EGR -->|lee nuevos / bajas| P
+  EGR -->|nuevos y bajas| P
   EGR --> N
   EGR -->|sendPhoto| TG[[Telegram]]
   EGR -.->|editMessage si cambia| TG
-  RES -->|lee mejores del día| P
+  RES -->|mejores del día| P
   RES -->|collage| TG
 
-  OLD["avisos-enviados.jsonl<br/>22,267 avisos<br/>+ D1 (por revisar)"] -.->|carga única| P
+  OLD["avisos ya enviados<br/>(avisos-enviados.jsonl, D1)"] -.->|carga única| P

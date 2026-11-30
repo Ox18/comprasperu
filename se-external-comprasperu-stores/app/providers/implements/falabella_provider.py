@@ -31,7 +31,7 @@ SORT = {
 EVENT = "f.derived.variant.activeEvent=true"
 # Diferencias por tienda (Sodimac revisado 2026-11-29: su búsqueda es /buscar y su evento lleva el código de tienda).
 _EVENT_BY_STORE = {"sodimac": "f.derived.variant.activeEvent_SO_COM=true"}
-_SEARCH_BY_STORE = {"sodimac": "buscar"}
+_SEARCH_BY_STORE = {"sodimac": "buscar", "tottus": "buscar"}  # Tottus: /search da 404 (revisado 2026-11-29)
 _ARTICULO = {"tottus", "sodimac"}  # ficha en /articulo/<id>; Falabella usa /product/<id>
 _NEXT_DATA = re.compile(r'<script id="__NEXT_DATA__"[^>]*>(.*?)</script>', re.S)
 
@@ -74,6 +74,11 @@ class FalabellaProvider:
         if filter is Filter.descuento:
             items.sort(key=_discount, reverse=True)
         return items[:limit]
+
+    async def search(self, store: str, query: str, limit: int) -> list[StoreItem]:
+        """Su buscador (/search o /buscar ?Ntt=), orden de relevancia. El texto nunca se toma como ruta."""
+        text = query.lstrip("/ ")
+        return await self.offers(store, Filter.recomendados, limit, 1, text) if text else []
 
     async def product(self, store: str, external_id: str, url: str | None = None) -> StoreItem | None:
         kind = "articulo" if self.store.slug in _ARTICULO else "product"

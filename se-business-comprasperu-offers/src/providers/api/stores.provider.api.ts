@@ -19,6 +19,12 @@ export class StoresProviderApi implements StoresProvider {
     return toStoreItems(await this.get(`/producto?${qs}`))[0] ?? null;
   }
 
+  async search(store: string, q: string, limit: number): Promise<{ supported: boolean; items: StoreItem[] }> {
+    const qs = new URLSearchParams({ tienda: store, q, limite: String(limit) });
+    const body = await this.get(`/buscar?${qs}`) as { supported?: boolean };
+    return { supported: body?.supported !== false, items: toStoreItems(body) };
+  }
+
   private async get(path: string): Promise<unknown> {
     const headers: Record<string, string> = {};
     if (this.key) headers["x-capture-key"] = this.key;
