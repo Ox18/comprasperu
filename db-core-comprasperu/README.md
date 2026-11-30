@@ -26,7 +26,8 @@ Una fila por precio mientras no cambie: `valid_from` = primer día visto, `last_
 - Mismo precio → solo se mueve `last_seen_on`.
 - Precio distinto otro día → fila nueva desde hoy.
 - Varios precios el mismo día → queda el más bajo.
-- Días entre `last_seen_on` y el siguiente `valid_from` = no se vio (no se inventa nada).
+- Mismo precio después de días sin captura → el tramo se estira hasta hoy y cubre esos días (se asume que no cambió).
+- Días entre `last_seen_on` y el siguiente `valid_from` = no se vio (solo pasa cuando el precio cambió).
 
 ## Fallas (`t_job_runs`, `t_crash_log`)
 

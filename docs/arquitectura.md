@@ -116,7 +116,8 @@ Cada decisión con su fecha. Las del 2026-11-28/29 las tomó Wilmer.
   oferta + origen + inicio del intervalo. Las cargas usan `ON CONFLICT DO NOTHING`.
 - **Historial por intervalos (2026-11-29).** Una fila por precio mientras no cambie (`valid_from` →
   `last_seen_on`). 30 días con el mismo precio = 1 fila. Varios precios el mismo día = queda el más bajo.
-  Días sin captura = huecos, no se inventan.
+  Días sin captura: si después vuelve el mismo precio, el tramo se estira y los cubre (se asume que no cambió); solo
+  queda hueco cuando el precio cambió, entre el `last_seen_on` del tramo anterior y el `valid_from` del nuevo.
 - **Origen del precio (`source`).** `captura` (lo leímos en la tienda) o `compy` (importado). Compy da el mejor
   precio entre todas las tiendas, así que su «tienda» no es exacta: por eso no se mezcla con lo capturado.
 - **Migración de `public` (2026-11-29).** Una sola vez, con los mismos id y el historial convertido a intervalos.
