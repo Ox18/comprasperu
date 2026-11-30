@@ -29,8 +29,8 @@ function useRoute() {
 
 const QUICK = [
   ['Errores de precio', Siren, { errores: '1', sort: 'oferta' }],
-  ['Top ofertas', Fire, { top: '1', sort: 'oferta' }],
-  ['Bajaron hoy', ArrowDown, { bajaron: '1' }],
+  ['Top ofertas', Fire, { top: '1', sort: 'oferta', min_price: '30' }],
+  ['Bajaron hoy', ArrowDown, { bajaron: '1', sort: 'oferta' }],
   ['En varias tiendas', Stack, { multi: '1' }],
 ] as const
 

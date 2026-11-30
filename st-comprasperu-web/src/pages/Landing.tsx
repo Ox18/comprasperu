@@ -3,7 +3,7 @@ import {
   ArrowDown, ArrowLeft, ArrowRight, Baby, BellRinging, Bicycle, Carrot, ChartLineDown, Couch, Desktop, Dress, Fire,
   Lightning, MagnifyingGlass, Package, Pill, Siren, Sneaker, Stack, TelegramLogo, Television, TrendDown, Wrench,
 } from '@phosphor-icons/react'
-import { api, Category, EMPTY_FILTERS, ProductCard, soles, Store } from '@/api'
+import { api, Category, EMPTY_FILTERS, filtersFromParams, ProductCard, soles, Store } from '@/api'
 import { ProductTile, TileSkeleton } from '@/components/ProductTile'
 import { StoreLogo } from '@/components/StoreLogo'
 import { Button } from '@/components/ui/button'
@@ -85,21 +85,16 @@ export function Landing() {
         </section>
       )}
 
-      <Shelf title="Ofertas de Cyber" subtitle="Las mejores ofertas que verás hoy" icon={<Lightning weight="duotone" />}
-        more={searchLink({ categories: 'tecnologia,electrodomesticos', top: '1', sort: 'oferta' })}
-        load={() => api.products({ ...EMPTY_FILTERS, categories: ['tecnologia', 'electrodomesticos'], top: true, sort: 'oferta', min_price: 100 })}
-        stores={storeBySlug} />
-      <Shelf title="Posibles errores de precio" subtitle="Más baratos que en otras tiendas o con descuentos enormes pero creíbles"
-        icon={<Siren weight="duotone" />} more={searchLink({ errores: '1', sort: 'oferta' })}
-        load={() => api.products({ ...EMPTY_FILTERS, errores: true, sort: 'oferta' })} stores={storeBySlug} />
-      <Shelf title="Top ofertas" subtitle="Los descuentos más grandes del día" icon={<Fire weight="duotone" />}
-        more={searchLink({ top: '1', sort: 'oferta' })}
-        load={() => api.products({ ...EMPTY_FILTERS, top: true, sort: 'oferta', min_price: 30 })} stores={storeBySlug} />
-      <Shelf title="Bajaron hoy" subtitle="Hoy cuestan menos que ayer" icon={<ArrowDown weight="duotone" />}
-        more={searchLink({ bajaron: '1' })} load={() => api.products({ ...EMPTY_FILTERS, bajaron: true })} stores={storeBySlug} />
+      <Shelf title="Lo mejor en tecnología" subtitle="Tecnología y electro desde S/ 100 con 40 % o más" icon={<Lightning weight="duotone" />}
+        params={{ categories: 'tecnologia,electrodomesticos', top: '1', sort: 'oferta', min_price: '100' }} stores={storeBySlug} />
+      <Shelf title="Posibles errores de precio" subtitle="Descuentos de 70 % o más, o la mitad de lo que cuesta en otra tienda"
+        icon={<Siren weight="duotone" />} params={{ errores: '1', sort: 'oferta' }} stores={storeBySlug} />
+      <Shelf title="Top ofertas" subtitle="Los descuentos más grandes del día, desde S/ 30" icon={<Fire weight="duotone" />}
+        params={{ top: '1', sort: 'oferta', min_price: '30' }} stores={storeBySlug} />
+      <Shelf title="Bajaron hoy" subtitle="Hoy cuestan al menos 10 % menos que ayer" icon={<ArrowDown weight="duotone" />}
+        params={{ bajaron: '1', sort: 'oferta' }} stores={storeBySlug} />
       <Shelf title="Compara entre tiendas" subtitle="El mismo producto en varias tiendas" icon={<Stack weight="duotone" />}
-        more={searchLink({ multi: '1' })}
-        load={() => api.products({ ...EMPTY_FILTERS, multi: true, discount: true, sort: 'oferta', min_price: 30 })} stores={storeBySlug} />
+        params={{ multi: '1', discount: '1', sort: 'oferta', min_price: '30' }} stores={storeBySlug} />
 
       <section className="max-w-6xl mx-auto px-4 mt-20">
         <h2 className="text-2xl font-semibold tracking-tight mb-6">Cómo funciona</h2>
@@ -137,10 +132,12 @@ export function Landing() {
 }
 
 /** Carrusel horizontal con flechas, como en Compy. Se oculta si no hay productos. */
-function Shelf({ title, subtitle, icon, more, load, stores }: {
-  title: string; subtitle: string; icon: ReactNode; more: string
-  load: () => Promise<{ items: ProductCard[] }>; stores: Record<string, Store>
+/** Sección de la portada: los mismos filtros arman la lista y el «Ver todo». */
+function Shelf({ title, subtitle, icon, params, stores }: {
+  title: string; subtitle: string; icon: ReactNode; params: Record<string, string>; stores: Record<string, Store>
 }) {
+  const more = searchLink(params)
+  const load = () => api.products(filtersFromParams(new URLSearchParams(params)))
   const [items, setItems] = useState<ProductCard[] | null>(null)
   const row = useRef<HTMLDivElement>(null)
   useEffect(() => { load().then((d) => setItems(d.items)).catch(() => setItems([])) }, [])
