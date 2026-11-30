@@ -1,46 +1,47 @@
 flowchart LR
-  subgraph JOBS["Cloudflare Workers (cron)"]
-    ING["jb-comprasperu-ingress<br/>tienda + filtro + página"]
-    EGR["jb-comprasperu-egress<br/>histórico + aviso Telegram"]
-    WAT["jb-comprasperu-watch<br/>productos sin precio de hoy"]
-    RES["jb-comprasperu-summary<br/>texto + imagen, varias veces al día"]
+  subgraph JOBS["Cloudflare Workers (cron, cuenta parulitotv)"]
+    ING["jb-comprasperu-ingress<br/>cada minuto<br/>tienda + filtro + página"]
+    EGR["jb-comprasperu-egress<br/>cada minuto<br/>elige y avisa a Telegram"]
+    WAT["jb-comprasperu-watch<br/>cada 30 min<br/>productos sin precio de hoy"]
+    RES["jb-comprasperu-summary<br/>9 · 13 · 18 · 22 h<br/>una imagen + texto"]
   end
 
-  OFF["se-business-comprasperu-offers<br/>API Offers (adaptador)<br/>/ofertas?tienda&filtro&limite&page<br/>/producto?tienda&id<br/>/buscar?tienda&q"]
+  WEBSITE[["st-comprasperu-web<br/>compras-peru.pages.dev<br/>(Cloudflare Pages)"]]
 
-  WEBSITE[["st-comprasperu-web<br/>compras-peru.pages.dev"]]
-  WEBAPI["se-business-comprasperu-web<br/>API de la web (Render)<br/>/api/products?q · /api/products/:id"]
+  subgraph RENDER["Render"]
+    OFF["se-business-comprasperu-offers<br/>API Offers (adaptador)<br/>/ofertas · /producto · /buscar"]
+    WEBAPI["se-business-comprasperu-web<br/>API de la web<br/>/api/products?q · /api/products/:id"]
+    API["se-external-comprasperu-stores<br/>rol render<br/>31 tiendas sin anti-robot"]
+  end
+  subgraph MAC["MacBook (apagada por ahora)"]
+    APIMAC["se-external-comprasperu-stores<br/>rol mac<br/>Ripley, Falabella, EFE,<br/>La Curacao, Marathon"]
+  end
+  PROXY["Cloudflare Tunnel + clave"]
+
   WEBSITE --> WEBAPI
   WEBAPI -->|"buscar en vivo"| OFF
   WEBAPI -->|"capture_offers + lee historial"| P
 
-  subgraph RENDER["Render"]
-    API["se-external-comprasperu-stores<br/>rol render<br/>tiendas sin anti-robot"]
-  end
-  subgraph MAC["MacBook"]
-    APIMAC["se-external-comprasperu-stores<br/>rol mac<br/>Ripley, Falabella"]
-  end
-  PROXY["Cloudflare Tunnel + clave"]
-
   ING --> OFF
   WAT --> OFF
-  OFF -->|"tottus, metro, plazavea, oechsle…"| API
-  OFF -->|"ripley, falabella"| PROXY --> APIMAC
+  OFF -->|"tottus, plazavea, sodimac…"| API
+  OFF -->|"ripley, falabella, efe, curacao, marathon"| PROXY --> APIMAC
+  RES -->|"POST /resumen/imagen"| API
 
-  subgraph DB["db-core-comprasperu · Supabase (PostgreSQL)"]
-    P[(products / offers<br/>external_id + url)]
-    H[(price_points<br/>solo si cambia)]
-    N[(notification_log<br/>+ telegram message_id)]
+  subgraph DB["db-core-comprasperu · Supabase (PostgreSQL, sch_core)"]
+    P[(t_products / t_offers<br/>external_id + url)]
+    H[(t_price_points<br/>por intervalos, solo si cambia)]
+    N[(t_notification_log<br/>+ telegram message_id)]
   end
 
   ING -->|capture_offers| P
   WAT -->|capture_offers| P
   P --> H
-  EGR -->|nuevos y bajas| P
+  EGR -->|"lee ofertas e historial"| P
   EGR --> N
   EGR -->|sendPhoto| TG[[Telegram]]
   EGR -.->|editMessage si cambia| TG
-  RES -->|mejores del día| P
-  RES -->|collage| TG
+  RES -->|"avisos desde el último corte"| N
+  RES -->|"sendPhoto + texto"| TG
 
   OLD["avisos ya enviados<br/>(avisos-enviados.jsonl, D1)"] -.->|carga única| P

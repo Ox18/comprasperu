@@ -10,6 +10,9 @@ cada producto ya capturado que todavía no tiene precio de hoy.
 
 ![Estructura de Compras Perú](docs/arquitectura.png)
 
+La imagen está desactualizada (nombres viejos, sin la API de la web). El diagrama al día está en
+[docs/arquitectura.md](docs/arquitectura.md) (GitHub lo dibuja) y su fuente en `docs/arquitectura.mmd`.
+
 Diagrama y decisiones: [docs/arquitectura.md](docs/arquitectura.md). Cómo arrancar: [docs/arranque.md](docs/arranque.md).
 
 ## Direcciones
