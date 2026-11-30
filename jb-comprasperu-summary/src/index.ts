@@ -1,7 +1,7 @@
 /**
- * jb-comprasperu-summary (9, 13, 18 y 22 h de Lima): resume en el tema «Resumen del día» lo avisado desde el corte
- * anterior: una sola imagen con el top (foto, título, precio, descuento y tienda, la arma la API de tiendas) y el
- * texto con los links.
+ * jb-comprasperu-summary (cada hora): resume en el tema «Resumen del día» lo avisado desde el corte anterior: una
+ * sola imagen con el top (grilla con el marco de Compras Perú, la arma la API de tiendas) y el texto con los links.
+ * Una oferta que ya salió en un resumen no vuelve a salir, salvo que baje ≥ 5 %.
  * SEND_MODE: "dry-run" (por defecto) o "telegram" (al arrancar).
  */
 import { JobRunsRepositoryImpl } from "./features/summary/repositories/implements/job-runs.repository.impl";
