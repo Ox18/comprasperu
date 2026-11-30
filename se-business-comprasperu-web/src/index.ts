@@ -26,7 +26,7 @@ import { CaptureRepositoryImpl } from "./features/search/repositories/implements
 import { LiveSearchServiceImpl } from "./features/search/services/implements/live-search.service.impl";
 import { OffersProviderApi } from "./providers/api/offers.provider.api";
 import { dispatch, type Route } from "./routes";
-import { createDb } from "./shared/db/client";
+import { createDb, createGate } from "./shared/db/client";
 import { toResponse } from "./shared/errors";
 import { corsHeaders } from "./shared/utils/cors";
 
@@ -41,19 +41,21 @@ export interface Env {
 }
 
 export function createApp(env: Env) {
-  const sql = createDb(env.DATABASE_URL, 5);
+  // Pooler de Supabase en modo transacción (puerto 6543): el de sesión admite solo 15 clientes entre todas las piezas.
+  const sql = createDb(env.DATABASE_URL, 10);
+  const gate = createGate(8);
   const stores = env.SEARCH_STORES.split(",").map((s) => s.trim()).filter(Boolean);
   const live = env.OFFERS_API_URL
-    ? new LiveSearchServiceImpl(new OffersProviderApi(env.OFFERS_API_URL, env.OFFERS_API_KEY), new CaptureRepositoryImpl(sql), stores)
+    ? new LiveSearchServiceImpl(new OffersProviderApi(env.OFFERS_API_URL, env.OFFERS_API_KEY), new CaptureRepositoryImpl(sql, gate), stores)
     : null;
   const routes: Route[] = [
     { method: "GET", path: "/health", handler: async () => {
-      await sql`select 1`;
+      await gate(() => sql`select 1`);
       return Response.json({ ok: true, busqueda_en_vivo: stores.length });
     } },
-    ...productsRoutes(new ProductsController(new ProductsServiceImpl(new ProductsRepositoryImpl(sql), live))),
-    ...catalogRoutes(new CatalogController(new CatalogServiceImpl(new CatalogRepositoryImpl(sql)))),
-    ...alertsRoutes(new AlertsController(new AlertsServiceImpl(new AlertsRepositoryImpl(sql)))),
+    ...productsRoutes(new ProductsController(new ProductsServiceImpl(new ProductsRepositoryImpl(sql, gate), live))),
+    ...catalogRoutes(new CatalogController(new CatalogServiceImpl(new CatalogRepositoryImpl(sql, gate)))),
+    ...alertsRoutes(new AlertsController(new AlertsServiceImpl(new AlertsRepositoryImpl(sql, gate)))),
     ...imagesRoutes(new ImagesController(new ImagesServiceImpl())),
   ];
   const origins = env.WEB_ORIGINS.split(",").map((s) => s.trim()).filter(Boolean);

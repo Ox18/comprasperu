@@ -1,4 +1,4 @@
-import type { Sql } from "../../../../shared/db/client";
+import type { Gate, Sql } from "../../../../shared/db/client";
 import type { Facets, ProductCard } from "../../../../shared/types";
 import type { ProductFilters } from "../../schemas/products.schema";
 import type { IntervalRow, OfferRow, ProductsRepository } from "../products.repository";
@@ -28,7 +28,11 @@ const BEST_JOIN = `
                       order by o.in_stock desc, o.price limit 1) b on true`;
 
 export class ProductsRepositoryImpl implements ProductsRepository {
-  constructor(private readonly sql: Sql) {}
+  constructor(private readonly sql: Sql, private readonly gate: Gate) {}
+
+  private q<T>(text: string, args: unknown[] = []): Promise<T[]> {
+    return this.gate(() => this.sql.unsafe(text, args as never[]) as unknown as Promise<T[]>);
+  }
 
   /** where de la búsqueda (texto): base de los contadores. */
   private baseWhere(f: ProductFilters, args: unknown[]): string[] {
@@ -71,12 +75,12 @@ export class ProductsRepositoryImpl implements ProductsRepository {
     const where = this.where(f, args).join(" and ");
     const n = args.length;
     const [items, [{ total }]] = await Promise.all([
-      this.sql.unsafe<ProductCard[]>(`
+      this.q<ProductCard>(`
         select ${CARD_SELECT} from sch_core.t_products p ${BEST_JOIN}
          where ${where}
          order by ${ORDER[f.sort]}, p.best_discount_pct desc nulls last, p.id
-         limit $${n + 1} offset $${n + 2}`, [...args, f.size, (f.page - 1) * f.size] as never[]),
-      this.sql.unsafe<{ total: number }[]>(`select count(*)::int as total from sch_core.t_products p where ${where}`, args as never[]),
+         limit $${n + 1} offset $${n + 2}`, [...args, f.size, (f.page - 1) * f.size]),
+      this.q<{ total: number }>(`select count(*)::int as total from sch_core.t_products p where ${where}`, args),
     ]);
     return { items, total };
   }
@@ -85,17 +89,17 @@ export class ProductsRepositoryImpl implements ProductsRepository {
   async facets(f: ProductFilters): Promise<Facets> {
     const args: unknown[] = [];
     const where = this.baseWhere(f, args).join(" and ");
-    const a = args as never[];
+    const a = args;
     const [stores, brands, cats, [range]] = await Promise.all([
-      this.sql.unsafe<{ k: string; n: number }[]>(`
+      this.q<{ k: string; n: number }>(`
         select o.store_slug as k, count(distinct o.product_id)::int as n from sch_core.t_offers o
          where o.${FRESH} and o.in_stock and o.product_id in (select p.id from sch_core.t_products p where ${where}) group by 1`, a),
-      this.sql.unsafe<{ k: string; n: number }[]>(`
+      this.q<{ k: string; n: number }>(`
         select upper(p.brand) as k, count(*)::int as n from sch_core.t_products p where ${where} and coalesce(p.brand, '') <> ''
          group by 1 order by 2 desc limit 15`, a),
-      this.sql.unsafe<{ k: string; n: number }[]>(`
+      this.q<{ k: string; n: number }>(`
         select p.category_slug as k, count(*)::int as n from sch_core.t_products p where ${where} and p.category_slug is not null group by 1`, a),
-      this.sql.unsafe<{ lo: number | null; hi: number | null }[]>(`
+      this.q<{ lo: number | null; hi: number | null }>(`
         select min(p.best_price)::float8 as lo, max(p.best_price)::float8 as hi from sch_core.t_products p where ${where}`, a),
     ]);
     return {
@@ -107,28 +111,28 @@ export class ProductsRepositoryImpl implements ProductsRepository {
   }
 
   async card(id: number): Promise<ProductCard | null> {
-    const rows = await this.sql.unsafe<ProductCard[]>(`select ${CARD_SELECT} from sch_core.t_products p ${BEST_JOIN} where p.id = $1`, [id]);
+    const rows = await this.q<ProductCard>(`select ${CARD_SELECT} from sch_core.t_products p ${BEST_JOIN} where p.id = $1`, [id]);
     return rows[0] ?? null;
   }
 
   offers(productId: number): Promise<OfferRow[]> {
-    return this.sql<OfferRow[]>`
+    return this.gate(() => this.sql<OfferRow[]>`
       select id, store_slug, title, url, price::float8 as price, list_price::float8 as list_price,
              card_price::float8 as card_price, card_name, in_stock
-        from sch_core.t_offers where product_id = ${productId} and last_seen >= now() - interval '3 days'`;
+        from sch_core.t_offers where product_id = ${productId} and last_seen >= now() - interval '3 days'`);
   }
 
   intervals(productId: number, since: string): Promise<IntervalRow[]> {
-    return this.sql<IntervalRow[]>`
+    return this.gate(() => this.sql<IntervalRow[]>`
       select pp.offer_id, pp.valid_from::text as valid_from, pp.last_seen_on::text as last_seen_on,
              pp.price::float8 as price, pp.card_price::float8 as card_price
         from sch_core.t_price_points pp join sch_core.t_offers o on o.id = pp.offer_id
        where o.product_id = ${productId} and pp.price > 0 and pp.last_seen_on >= ${since}::date
-       order by pp.valid_from`;
+       order by pp.valid_from`);
   }
 
   async today(): Promise<string> {
-    const [r] = await this.sql<{ d: string }[]>`select ((now() at time zone 'America/Lima')::date)::text as d`;
+    const [r] = await this.gate(() => this.sql<{ d: string }[]>`select ((now() at time zone 'America/Lima')::date)::text as d`);
     return r.d;
   }
 }
