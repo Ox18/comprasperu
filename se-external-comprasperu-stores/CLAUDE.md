@@ -2,7 +2,9 @@
 
 Python/FastAPI. Habla directo con cada tienda. Un código, dos roles (`CAPTURE_ROLE`): `render` y `mac` (Ripley, Falabella).
 - Probar: `.venv/bin/python -m pytest -q tests`. Levantar: skill `probar-local`. Tienda nueva: skill `nueva-tienda`.
-- Endpoints: `/ofertas`, `/producto`, `/categorias`, `/health`. Clave en el header `x-capture-key` (`CAPTURE_KEY`).
+- Endpoints: `/ofertas`, `/producto`, `/categorias`, `/buscar`, `/health`. Clave en el header `x-capture-key` (`CAPTURE_KEY`).
+- `/buscar?tienda=&q=&limite=` (≤50): búsqueda por texto, mismo formato que /ofertas + `supported`. Con búsqueda:
+  vtex, falabella, shopify (máx. 10, precio de la sugerencia), algolia, implementos; las demás → `supported:false`, `items: []`.
 - Una petición a la vez por tienda. 403/429 → `StoreHttpError`, sin reintentos agresivos ni trucos para evadir.
 - `shared/normalizacion/` es una copia propia: no importar de otras carpetas.
 - Render la vuelve a desplegar sola al mergear si cambia esta carpeta.

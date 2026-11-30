@@ -55,3 +55,29 @@ services:
         sync: false
       - key: DATABASE_URL   # pooler de Supabase: lee sch_core.t_settings (dirección de la Mac)
         sync: false
+
+  # API de la web (compras-peru.pages.dev): lee sch_core y, al buscar, pregunta en vivo a las tiendas por API Offers.
+  - type: web
+    name: se-business-comprasperu-web
+    runtime: node
+    plan: free
+    region: ohio
+    rootDir: se-business-comprasperu-web
+    buildCommand: npm ci --no-audit --no-fund && npm run build:node
+    startCommand: npm run start:node
+    healthCheckPath: /health
+    autoDeploy: true   # al mergear a master, solo si cambió su carpeta (buildFilter)
+    buildFilter:
+      paths: ["se-business-comprasperu-web/**"]
+      ignoredPaths: ["se-business-comprasperu-web/CLAUDE.md"]
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: OFFERS_API_URL
+        value: https://se-business-comprasperu-offers.onrender.com
+      - key: WEB_ORIGINS
+        value: https://compras-peru.pages.dev,*.compras-peru.pages.dev,http://localhost:5174
+      - key: OFFERS_API_KEY
+        sync: false
+      - key: DATABASE_URL   # pooler de Supabase
+        sync: false

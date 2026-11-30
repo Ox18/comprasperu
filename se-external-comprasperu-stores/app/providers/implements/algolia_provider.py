@@ -76,6 +76,16 @@ class AlgoliaProvider:
             items.sort(key=lambda i: i.price, reverse=True)
         return items[:limit]
 
+    async def search(self, store: str, query: str, limit: int) -> list[StoreItem]:
+        """El mismo buscador Algolia de la web, con la palabra del usuario (orden de relevancia de la tienda)."""
+        result = await self._query({"query": query, "hitsPerPage": min(limit, PAGE_SIZE), "page": 0,
+                                    "facetFilters": json.dumps([["channels:WEB"]]), "attributesToHighlight": "[]"})
+        seen: dict[str, StoreItem] = {}
+        for i in (from_hit(h, self.store) for h in result.get("hits") or []):
+            if i and i.external_id not in seen:
+                seen[i.external_id] = i
+        return list(seen.values())[:limit]
+
     async def product(self, store: str, external_id: str, url: str | None = None) -> StoreItem | None:
         async with httpx.AsyncClient(timeout=25, headers={"User-Agent": USER_AGENT}) as c:
             r = await c.get(DETAIL_URL.format(svc=self.site["detail"], sku=external_id))

@@ -1,0 +1,73 @@
+/**
+ * se-business-comprasperu-web — API de la web (compras-peru.pages.dev). Lee sch_core (la misma base de los jobs).
+ *
+ *   GET  /api/products?q&stores&brands&categories&sort&top&bajaron&discount&card&multi&errores&ids&min_price&max_price&page&size
+ *        Con q: pregunta en vivo a las tiendas (API Offers → API de tiendas /buscar), guarda y responde desde la base.
+ *   GET  /api/products/:id   precios por tienda, historial diario (por tramos), nivel del precio y «comprar o esperar»
+ *   GET  /api/stores · GET /api/categories · GET /api/img?u= · POST /api/alerts · GET /health
+ * Mismo contrato que la API vieja del comparador: la web solo cambia VITE_API_URL.
+ */
+import { AlertsController } from "./features/alerts/controller";
+import { AlertsRepositoryImpl } from "./features/alerts/repositories/implements/alerts.repository.impl";
+import { alertsRoutes } from "./features/alerts/route";
+import { AlertsServiceImpl } from "./features/alerts/services/implements/alerts.service.impl";
+import { CatalogController } from "./features/catalog/controller";
+import { CatalogRepositoryImpl } from "./features/catalog/repositories/implements/catalog.repository.impl";
+import { catalogRoutes } from "./features/catalog/route";
+import { CatalogServiceImpl } from "./features/catalog/services/implements/catalog.service.impl";
+import { ImagesController } from "./features/images/controller";
+import { imagesRoutes } from "./features/images/route";
+import { ImagesServiceImpl } from "./features/images/services/implements/images.service.impl";
+import { ProductsController } from "./features/products/controller";
+import { ProductsRepositoryImpl } from "./features/products/repositories/implements/products.repository.impl";
+import { productsRoutes } from "./features/products/route";
+import { ProductsServiceImpl } from "./features/products/services/implements/products.service.impl";
+import { CaptureRepositoryImpl } from "./features/search/repositories/implements/capture.repository.impl";
+import { LiveSearchServiceImpl } from "./features/search/services/implements/live-search.service.impl";
+import { OffersProviderApi } from "./providers/api/offers.provider.api";
+import { dispatch, type Route } from "./routes";
+import { createDb } from "./shared/db/client";
+import { toResponse } from "./shared/errors";
+import { corsHeaders } from "./shared/utils/cors";
+
+export interface Env {
+  DATABASE_URL: string;
+  OFFERS_API_URL: string;
+  OFFERS_API_KEY?: string;
+  /** Tiendas que se consultan en vivo al buscar (las que tienen buscador en la API de tiendas). */
+  SEARCH_STORES: string;
+  /** Orígenes permitidos (CORS), separados por coma. */
+  WEB_ORIGINS: string;
+}
+
+export function createApp(env: Env) {
+  const sql = createDb(env.DATABASE_URL, 5);
+  const stores = env.SEARCH_STORES.split(",").map((s) => s.trim()).filter(Boolean);
+  const live = env.OFFERS_API_URL
+    ? new LiveSearchServiceImpl(new OffersProviderApi(env.OFFERS_API_URL, env.OFFERS_API_KEY), new CaptureRepositoryImpl(sql), stores)
+    : null;
+  const routes: Route[] = [
+    { method: "GET", path: "/health", handler: async () => {
+      await sql`select 1`;
+      return Response.json({ ok: true, busqueda_en_vivo: stores.length });
+    } },
+    ...productsRoutes(new ProductsController(new ProductsServiceImpl(new ProductsRepositoryImpl(sql), live))),
+    ...catalogRoutes(new CatalogController(new CatalogServiceImpl(new CatalogRepositoryImpl(sql)))),
+    ...alertsRoutes(new AlertsController(new AlertsServiceImpl(new AlertsRepositoryImpl(sql)))),
+    ...imagesRoutes(new ImagesController(new ImagesServiceImpl())),
+  ];
+  const origins = env.WEB_ORIGINS.split(",").map((s) => s.trim()).filter(Boolean);
+
+  return async function handle(request: Request): Promise<Response> {
+    const cors = corsHeaders(request, origins);
+    if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
+    let res: Response;
+    try {
+      res = await dispatch(routes, request);
+    } catch (e) {
+      res = toResponse(e);
+    }
+    for (const [k, v] of Object.entries(cors)) res.headers.set(k, v);
+    return res;
+  };
+}

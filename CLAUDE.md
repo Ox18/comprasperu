@@ -12,6 +12,7 @@ Arquitectura y decisiones: `docs/arquitectura.md`. Arranque y vuelta atrás: `do
 | `db-core-comprasperu/` | Esquema `sch_core` (tablas `t_`) con Liquibase | Supabase (pipeline al mergear) |
 | `se-external-comprasperu-stores/` | API de tiendas (Python/FastAPI), roles `render` y `mac` | Render · Mac por túnel |
 | `se-business-comprasperu-offers/` | API Offers (TS): elige Render o Mac según la tienda | Render (Node) · también Worker |
+| `se-business-comprasperu-web/` | API de la web compras-peru.pages.dev (TS): búsqueda, detalle e historial | Render (Node) |
 | `jb-comprasperu-{ingress,egress,watch,summary}/` | Jobs (TS, cron) | Cloudflare Workers |
 | `scripts/` | Cargas locales (`sembrar-targets`, `cargar-avisos-telegram`) | Local |
 
@@ -23,7 +24,8 @@ Arquitectura y decisiones: `docs/arquitectura.md`. Arranque y vuelta atrás: `do
 ## Direcciones
 - API de tiendas: https://se-external-comprasperu-stores.onrender.com (header `x-capture-key`)
 - API Offers: https://se-business-comprasperu-offers.onrender.com (header `x-api-key`)
-- Ambas tienen `GET /health` sin clave. Plan free: la primera llamada tras un rato tarda 30–50 s.
+- API de la web: https://se-business-comprasperu-web.onrender.com (pública, CORS solo para la web)
+- Las tres tienen `GET /health` sin clave. Plan free: la primera llamada tras un rato tarda 30–50 s.
 
 ## Reglas
 - **Todo cambio por PR a `master`**, desde una rama `feat/`, `fix/`, `ci/` o `chore/`. Correr `git-cuenta` antes de cada commit.

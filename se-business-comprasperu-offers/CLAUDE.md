@@ -8,3 +8,4 @@ TS. Adaptador que usan los jobs: manda cada tienda a la API de tiendas de Render
 - Render la vuelve a desplegar sola al mergear si cambia esta carpeta.
 - La dirección de la Mac y sus tiendas salen de `sch_core.t_settings` (`stores_mac_url`, `mac_stores`), con caché de 1 minuto;
   si no hay ajuste o la base no responde, de `STORES_MAC_URL` / `MAC_STORES`. Base: `DATABASE_URL` (Render) o `HYPERDRIVE`.
+- `GET /buscar?tienda&q&limite`: búsqueda por texto para la API de la web (pasa a `/buscar` de la API de tiendas).

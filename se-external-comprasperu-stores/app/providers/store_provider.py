@@ -16,6 +16,9 @@ class StoreProvider(Protocol):
         """Por id; algunas tiendas (Ripley) necesitan el link."""
         ...
 
+    # Opcional: search(store, query, limit) -> list[StoreItem]. Búsqueda por texto (GET /buscar); las plataformas
+    # que no lo tienen responden supported=false.
+
     async def categories(self, store: str) -> list[str]:
         """Rutas de categoría, para tiendas cuyos listados van siempre por categoría."""
         ...

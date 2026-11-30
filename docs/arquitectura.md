@@ -9,7 +9,13 @@ flowchart LR
     RES["jb-comprasperu-summary<br/>texto + imagen, varias veces al día"]
   end
 
-  OFF["se-business-comprasperu-offers<br/>API Offers (adaptador)<br/>/ofertas?tienda&filtro&limite&page<br/>/producto?tienda&id"]
+  OFF["se-business-comprasperu-offers<br/>API Offers (adaptador)<br/>/ofertas?tienda&filtro&limite&page<br/>/producto?tienda&id<br/>/buscar?tienda&q"]
+
+  WEBSITE[["Web compras-peru.pages.dev"]]
+  WEBAPI["se-business-comprasperu-web<br/>API de la web (Render)<br/>/api/products?q · /api/products/:id"]
+  WEBSITE --> WEBAPI
+  WEBAPI -->|"buscar en vivo"| OFF
+  WEBAPI -->|"capture_offers + lee historial"| P
 
   subgraph RENDER["Render"]
     API["se-external-comprasperu-stores<br/>rol render<br/>tiendas sin anti-robot"]
@@ -89,6 +95,19 @@ Cada decisión con su fecha. Las del 2026-11-28/29 las tomó Wilmer.
 - **egress en modo prueba no marca ofertas** (solo registra en `t_notification_log` con `mode = dry-run`), así el envío
   real de después no las da por avisadas.
 
+### Web (`se-business-comprasperu-web`, 2026-11-30)
+- **La web lee la base de los jobs.** compras-peru.pages.dev deja la API vieja del comparador (con su propia copia de
+  datos) y usa `se-business-comprasperu-web` en Render, con el **mismo contrato**: la web solo cambia `VITE_API_URL`.
+  Las secciones del inicio (Cyber, errores de precio, top, bajaron hoy, compara) son filtros de `/api/products`.
+- **Buscar = tiendas en vivo + base.** Con texto, la API pregunta en ese momento a las tiendas con buscador (VTEX,
+  Tottus, Sodimac, Shopify, Inkafarma, Mifarma, Implementos) por API Offers → API de tiendas `/buscar`, guarda con
+  `capture_offers` (así también suma historial) y responde desde la base. Ripley, Falabella y las de la Mac, cuando la
+  Mac esté prendida. Sin buscador público aún: Puma, Marathon, Magento (su robots.txt prohíbe buscar) y Vivanda.
+- **Detalle = base.** Precios por tienda y el historial diario desde `t_price_points`; los días sin captura no se inventan.
+- **Precio vigente (2026-11-30).** El mejor precio de un producto solo cuenta ofertas vistas en los últimos 3 días, y un
+  «antes» de más de 20 veces el precio no cuenta como descuento. `sch_core.refresh_stale_products()` recalcula cada 30 min
+  (pg_cron en Supabase) los productos que quedaron con un precio viejo. Antes la web mostraba precios de días atrás.
+
 ### Base de datos (`db-core-comprasperu`)
 - **Schema `sch_core`, tablas con prefijo `t_` (2026-11-29).** `public` queda como respaldo del comparador.
 - **Liquibase y pipeline.** Todo cambio de base es un archivo nuevo en `sql/`. PR → prueba en base vacía;
@@ -157,4 +176,5 @@ Cada decisión con su fecha. Las del 2026-11-28/29 las tomó Wilmer.
 | 9 | 11 tiendas recuperadas (36 en total, Marathon incluida) y dirección de la Mac desde la base | hecho (PR #18, #19) |
 | 10 | Jobs desplegados en Cloudflare (parulitotv); Mac apagada | hecho (PR #23) |
 | 11 | egress y summary mandan al grupo; bot y resumen de la Mac apagados (sus avisos cargados) | hecho (PR #24) |
+| 12 | API de la web en el repo: búsqueda en vivo, detalle con historial, precio vigente (3 días) | PR de esta rama |
 | — | **Arranque** (Render, Mac, Cloudflare, Telegram, apagar el bot de la Mac) | espera «arranca»: [arranque.md](arranque.md) |
