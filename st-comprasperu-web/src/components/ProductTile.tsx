@@ -1,7 +1,7 @@
 import { CreditCard, ImageBroken, TrendDown } from '@phosphor-icons/react'
 import { FavButton } from '@/components/FavButton'
 import { useFavorites } from '@/favorites'
-import { img, ProductCard, soles, Store } from '@/api'
+import { imgProps, ProductCard, soles, Store } from '@/api'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -22,7 +22,7 @@ export function ProductTile({ product: p, stores, compact = false }: {
       <a href={`#/producto/${p.id}`} className="absolute inset-0 z-0" aria-label={p.title} />
       <div className="relative h-44 bg-white px-12 pt-10 pb-2 grid place-items-center">
         {p.image_url
-          ? <img src={img(p.image_url)} alt="" loading="lazy" decoding="async"
+          ? <img {...imgProps(p.image_url)} alt="" loading="lazy" decoding="async"
               className="max-h-28 max-w-[70%] object-contain transition group-hover:scale-105" />
           : <ImageBroken size={32} weight="duotone" className="opacity-30" />}
         {p.best_discount_pct ? (

@@ -92,10 +92,22 @@ export const EMPTY_FILTERS: Filters = {
 // VITE_API_URL apunta a la API en Render.
 export const API_BASE = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '') ?? ''
 
-async function get<T>(path: string): Promise<T> {
-  const r = await fetch(API_BASE + path)
-  if (!r.ok) throw new Error(`${r.status} ${path}`)
-  return r.json()
+// Pedidos en curso: el cargador (components/Loader) se muestra mientras haya alguno.
+let pending = 0
+const listeners = new Set<(n: number) => void>()
+export const onPending = (fn: (n: number) => void) => { listeners.add(fn); return () => { listeners.delete(fn) } }
+const setPending = (d: number) => { pending += d; listeners.forEach((fn) => fn(pending)) }
+
+// track=false: pedidos de fondo que no deben tapar la página (p. ej. comparar en otras tiendas).
+async function get<T>(path: string, track = true): Promise<T> {
+  if (track) setPending(1)
+  try {
+    const r = await fetch(API_BASE + path)
+    if (!r.ok) throw new Error(`${r.status} ${path}`)
+    return await r.json()
+  } finally {
+    if (track) setPending(-1)
+  }
 }
 
 export const api = {
@@ -108,7 +120,7 @@ export const api = {
     return get<ProductList>(`/api/products?${qs}`)
   },
   product: (id: number) => get<ProductDetail>(`/api/products/${id}`),
-  compare: (id: number, refresh = false) => get<Comparison>(`/api/products/${id}/compare${refresh ? '?refresh=true' : ''}`),
+  compare: (id: number, refresh = false) => get<Comparison>(`/api/products/${id}/compare${refresh ? '?refresh=true' : ''}`, false),
   stores: () => get<Store[]>('/api/stores'),
   categories: () => get<Category[]>('/api/categories'),
   async createAlert(body: { product_id: number; target_price: number; channel: string; contact: string }) {
@@ -125,10 +137,16 @@ export const api = {
 export const soles = (v: number | null | undefined) =>
   v == null ? '—' : `S/ ${v.toLocaleString('es-PE', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`
 
-// Las fotos pasan por la API: algunas tiendas (Ripley) bloquean el uso directo.
+// Las fotos se piden directo a la tienda (más rápido, sin decirle de qué página vienen).
+// Si alguna tienda la bloquea (p. ej. Ripley), se pide por la API como respaldo.
 // En Falabella se pide una versión de 400 px para que pese menos.
-export const img = (url: string) => {
-  if (!url) return ''
-  const small = url.replace(/\/width=\d+,height=\d+,quality=\d+/, '/width=400,height=400,quality=70')
-  return `${API_BASE}/api/img?u=${encodeURIComponent(small)}`
-}
+const small = (url: string) => url.replace(/\/width=\d+,height=\d+,quality=\d+/, '/width=400,height=400,quality=70')
+export const img = (url: string) => url ? `${API_BASE}/api/img?u=${encodeURIComponent(small(url))}` : ''
+export const imgProps = (url: string) => ({
+  src: url ? small(url) : '',
+  referrerPolicy: 'no-referrer' as const,
+  onError: (e: { currentTarget: HTMLImageElement }) => {
+    const el = e.currentTarget, proxy = img(url)
+    if (proxy && el.src !== proxy) el.src = proxy
+  },
+})

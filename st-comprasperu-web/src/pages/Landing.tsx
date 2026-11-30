@@ -212,7 +212,7 @@ function PriceTags({ stores }: { stores: Record<string, Store> }) {
         return (
           <div key={p.id} className={`absolute ${TAG_SPOTS[i]} opacity-0 animate-[floatIn_.7s_ease-out_forwards]`}
             style={{ animationDelay: `${300 + i * 140}ms` }}>
-            <div className="animate-[bob_7s_ease-in-out_infinite] pointer-events-auto opacity-75 blur-[1.5px] transition duration-300 hover:blur-none hover:opacity-100 hover:scale-105" style={{ animationDelay: `${i * -1.2}s` }}>
+            <div className="animate-[bob_7s_ease-in-out_infinite] will-change-transform pointer-events-auto opacity-60 transition-opacity duration-300 hover:opacity-100" style={{ animationDelay: `${i * -1.2}s` }}>
               {kind === 0 && (
                 <span className={pill}>
                   <span className="text-muted-foreground max-w-32 truncate">{name}</span>

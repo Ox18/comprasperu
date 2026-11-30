@@ -3,7 +3,7 @@ import {
   ArrowSquareOut, ArrowsClockwise, Clock, Info, ShieldCheck, Warning, BellRinging, CheckCircle, ChartLine, CircleNotch, CreditCard, Equals, MagnifyingGlass,
   Package, Storefront, TrendDown, TrendUp,
 } from '@phosphor-icons/react'
-import { api, Comparison, img, Offer, ProductDetail, soles, Store } from '@/api'
+import { api, Comparison, imgProps, Offer, ProductDetail, soles, Store } from '@/api'
 import { PriceChart } from '@/components/PriceChart'
 import { StoreLogo } from '@/components/StoreLogo'
 import { Badge } from '@/components/ui/badge'
@@ -114,7 +114,7 @@ export function ProductPage({ id }: { id: number }) {
       <div className="grid md:grid-cols-[minmax(0,340px)_1fr] gap-10 items-start">
         <div className="space-y-4 md:sticky md:top-24">
           <figure className="rounded-2xl border bg-white aspect-square p-10 grid place-items-center">
-            {p.image_url && <img src={img(p.image_url)} alt={p.title} className="max-h-full object-contain" />}
+            {p.image_url && <img {...imgProps(p.image_url)} alt={p.title} className="max-h-full object-contain" />}
           </figure>
           <Summary rows={rows.length} lowest={lowestEver(p)} current={best?.price ?? p.best_price}
             level={p.price_level} checkedAt={cmp?.checked_at ?? null} />
@@ -283,9 +283,9 @@ function StickyBar({ show, title, image, price, discount, url }: {
 }) {
   return (
     <div aria-hidden={!show}
-      className={`fixed inset-x-0 top-16 z-20 border-b bg-background/85 backdrop-blur-xl transition duration-300 ${show ? 'translate-y-0 opacity-100' : '-translate-y-full opacity-0 pointer-events-none'}`}>
+      className={`fixed inset-x-0 top-16 z-20 border-b bg-background/95 transition duration-300 ${show ? 'translate-y-0 opacity-100' : '-translate-y-full opacity-0 pointer-events-none'}`}>
       <div className="max-w-5xl mx-auto px-4 h-16 flex items-center gap-4">
-        {image && <img src={img(image)} alt="" className="size-10 rounded-lg border bg-white object-contain p-1" />}
+        {image && <img {...imgProps(image)} alt="" className="size-10 rounded-lg border bg-white object-contain p-1" />}
         <div className="min-w-0 flex-1">
           <p className="text-sm font-medium truncate">{title}</p>
           <nav className="hidden sm:flex gap-4 text-xs text-muted-foreground">
