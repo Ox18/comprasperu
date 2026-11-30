@@ -1,7 +1,8 @@
 # se-business-comprasperu-web (API de la web)
 
-TS con Node (`node/server.ts`), en Render. La usa la web https://compras-peru.pages.dev (repo `compras-comparador`,
-`frontend/src/api.ts`): **mismo contrato** que la API vieja del comparador, así la web solo cambia `VITE_API_URL`.
+TS con Node (`node/server.ts`), en Render. La usa la web https://compras-peru.pages.dev (`st-comprasperu-web`, en este
+repo desde el 2026-11-30; contrato en `st-comprasperu-web/src/api.ts`): **mismo contrato** que la API vieja del
+comparador, así la web solo cambió `VITE_API_URL`. Si cambia uno, cambiar el otro.
 - Lee `sch_core` (`DATABASE_URL`, pooler de Supabase). Solo ofertas vistas en los últimos 3 días cuentan como precio actual
   (igual que `sch_core.refresh_product_summary`).
 - Buscar (`/api/products?q=`): pregunta en vivo a las tiendas de `SEARCH_STORES` por API Offers `/buscar` (clave
