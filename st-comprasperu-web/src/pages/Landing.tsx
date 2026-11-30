@@ -128,7 +128,7 @@ export function Landing() {
             <p className="opacity-70 mt-1">Únete a nuestro grupo de Telegram: ofertas por porcentaje, por rango de precio y un resumen cada día.</p>
           </div>
           <Button variant="secondary" className="rounded-full h-11 px-6" asChild>
-            <a href="https://t.me/" target="_blank" rel="noreferrer">Unirme al grupo</a>
+            <a href="https://t.me/peruofertaspe" target="_blank" rel="noreferrer">Unirme al grupo</a>
           </Button>
         </div>
       </section>
