@@ -8,7 +8,7 @@ flowchart LR
 
   OFF["se-business-comprasperu-offers<br/>API Offers (adaptador)<br/>/ofertas?tienda&filtro&limite&page<br/>/producto?tienda&id<br/>/buscar?tienda&q"]
 
-  WEBSITE[["Web compras-peru.pages.dev"]]
+  WEBSITE[["st-comprasperu-web<br/>compras-peru.pages.dev"]]
   WEBAPI["se-business-comprasperu-web<br/>API de la web (Render)<br/>/api/products?q · /api/products/:id"]
   WEBSITE --> WEBAPI
   WEBAPI -->|"buscar en vivo"| OFF
