@@ -8,3 +8,4 @@ proyecto `compras-peru`, cuenta distinta a la de los Workers).
 - Local: levantar la API (`se-business-comprasperu-web`, puerto 8790) y `npm run dev` (puerto 5174; `/api` va al 8790).
 - Publicar: Actions → `deploy-web` (a mano), o `npm run build` y `npx wrangler@4.137.0 pages deploy dist --project-name compras-peru --branch main`.
 - Antes vivía en `compras-comparador/frontend`; desde 2026-11-30 todo cambio va aquí, por PR.
+- Redirección: `redirect/` es el Worker `compras-peru` de la cuenta wdelgadoalama; manda la dirección vieja (compras-peru.wdelgadoalama.workers.dev) a la web. Desplegar desde `redirect/` con `XDG_CONFIG_HOME=~/.config/wrangler-wdelgado npx wrangler@4.137.0 deploy`.
