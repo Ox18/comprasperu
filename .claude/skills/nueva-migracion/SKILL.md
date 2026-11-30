@@ -17,7 +17,11 @@ description: Agregar un cambio a la base de Supabase (schema sch_core) con Liqui
    ```
    - Todo en `sch_core`, tablas con prefijo `t_`.
    - Siempre `--rollback`. Si depende de datos, usar `--preconditions onFail:MARK_RAN`.
-   - Funciones: se editan en `004-funciones.sql` (changeset `runOnChange:true`, `SET search_path = sch_core, pg_temp`).
+   - Funciones (siempre con `SET search_path = sch_core, pg_temp`):
+     - `capture_offers` se edita en `004-funciones.sql` (changeset `004-capture-offers`, `runOnChange:true`).
+     - `refresh_product_summary` vigente está en `013`: cambiarla con un archivo nuevo. Nunca tocar el changeset
+       `004-refresh-product-summary`, porque se volvería a aplicar y pisaría la de `013`.
+     - Las demás (`005`, `007`, `008`, `012`, `013`): archivo nuevo con `CREATE OR REPLACE`.
    - Nunca editar un changeset ya aplicado: la validación falla por checksum.
 3. Agregar la fila del archivo a la tabla de `db-core-comprasperu/README.md`.
 4. PR a `master`. El pipeline `db-core-comprasperu` prueba en un Postgres vacío (validate, update dos veces y prueba de humo).

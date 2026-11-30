@@ -36,7 +36,9 @@ Arquitectura y decisiones: `docs/arquitectura.md`. Arranque y vuelta atrás: `do
   (`supabase.env`, `comprasperu-claves.env`, `vigilante.env`), en Render, en `wrangler secret` o en GitHub Secrets.
   Leerlos con `set -a; . archivo; set +a` dentro del comando, sin imprimirlos. Clave de la API de Render: Llavero, servicio `render-api-key`.
 - **Base:** un cambio = un archivo nuevo en `db-core-comprasperu/sql/` con `--rollback`. Nunca editar uno ya aplicado
-  (salvo `004-funciones.sql`, que es `runOnChange`). Nunca cambiar la base a mano.
+  (salvo `capture_offers` en `004-funciones.sql`, que es `runOnChange`). Nunca cambiar la base a mano.
+  `refresh_product_summary` vigente está en `013`: no tocar su changeset de `004` (Liquibase lo volvería a aplicar y
+  pisaría la de `013`).
 - **Historial solo cuando cambia el precio** (intervalos `valid_from` → `last_seen_on`). No gastar espacio.
 - **Telegram:** egress y summary mandan al grupo real desde el 2026-11-29 (PR #24, `SEND_MODE` en `telegram`).
   Nunca mandar mensajes de prueba al grupo sin que se pida: en local, siempre `--var SEND_MODE:dry-run`.
