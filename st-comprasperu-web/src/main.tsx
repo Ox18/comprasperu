@@ -8,6 +8,7 @@ import { Home } from '@/pages/Home'
 import { ProductPage } from '@/pages/ProductPage'
 import { LogoOptions } from '@/pages/LogoOptions'
 import { Favorites } from '@/pages/Favorites'
+import { NotSent } from '@/pages/NotSent'
 import { CategoryMenu } from '@/components/CategoryMenu'
 import { useFavorites } from '@/favorites'
 import { Logo } from '@/components/Logo'
@@ -60,6 +61,9 @@ function Header({ query }: { query: string }) {
               <a href={searchLink(params)}><Icon size={16} weight="duotone" /> {label}</a>
             </Button>
           ))}
+          <Button variant="ghost" size="sm" asChild>
+            <a href="#/no-llegaron"><TelegramLogo size={16} weight="duotone" /> No llegaron al grupo</a>
+          </Button>
         </nav>
         <Button variant="ghost" size="icon" asChild className="relative shrink-0 ml-auto md:ml-0">
           <a href="#/favoritos" aria-label={`Favoritos (${favs})`}>
@@ -75,6 +79,9 @@ function Header({ query }: { query: string }) {
             <Icon size={14} weight="duotone" /> {label}
           </a>
         ))}
+        <a href="#/no-llegaron" className="shrink-0 inline-flex items-center gap-1.5 rounded-full bg-muted px-3 py-1.5 text-xs font-medium">
+          <TelegramLogo size={14} weight="duotone" /> No llegaron al grupo
+        </a>
       </nav>
     </header>
   )
@@ -97,6 +104,7 @@ function Footer() {
         <div className="space-y-2">
           <h3 className="font-semibold">Avisos</h3>
           <p className="text-muted-foreground flex items-center gap-2"><TelegramLogo size={18} weight="duotone" /> Ofertas al instante en Telegram</p>
+          <a className="block text-muted-foreground hover:text-foreground" href="#/no-llegaron">No llegaron al grupo</a>
         </div>
       </div>
       <div className="text-xs text-muted-foreground text-center pb-8">© {new Date().getFullYear()} Compras Perú · Precios referenciales, revisa siempre la tienda.</div>
@@ -116,6 +124,7 @@ function App() {
         <main className="flex-1">
           {hash.startsWith('#/logos') ? <LogoOptions />
             : hash.startsWith('#/favoritos') ? <Favorites />
+            : hash.startsWith('#/no-llegaron') ? <NotSent />
             : product ? <ProductPage id={Number(product[1])} />
             : search ? <Home params={params} key={hash} />
             : <Landing />}

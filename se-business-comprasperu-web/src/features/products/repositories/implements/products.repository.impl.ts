@@ -61,6 +61,11 @@ export class ProductsRepositoryImpl implements ProductsRepository {
         (p.best_discount_pct between 70 and 95 and p.best_price / (1 - p.best_discount_pct / 100.0) >= 10)
         or exists (select 1 from sch_core.t_offers eo where eo.product_id = p.id and eo.store_slug <> p.best_store_slug
                    and eo.in_stock and eo.${FRESH} and eo.price >= greatest(p.best_price * 2, 10)))`);
+      // Regla de Christian: si en los últimos 60 días estuvo más barato, ahora subió; no es error de precio
+      // (p. ej. el dormitorio de Promart: S/ 1,749 → S/ 1,999 con un «antes» inflado de S/ 6,799).
+      w.push(`not exists (select 1 from sch_core.t_price_points hp join sch_core.t_offers ho on ho.id = hp.offer_id
+                           where ho.product_id = p.id and hp.price > 0 and hp.price < p.best_price
+                             and hp.last_seen_on >= (now() at time zone 'America/Lima')::date - 60)`);
     }
     if (f.ids.length) w.push(`p.id = any(${list(f.ids)}::int[])`);
     // Bajó ≥ 10 % y el precio nuevo empezó hoy (change_pct solo se recalcula al capturar; sin esto saldrían bajas de días atrás).

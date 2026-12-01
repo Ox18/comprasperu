@@ -125,7 +125,7 @@ export function Home({ params }: { params: URLSearchParams }) {
         {filters.errores && (
           <p className="rounded-xl border bg-lime/15 px-4 py-3 text-sm">
             <b>Cómo los elegimos:</b> el mismo producto cuesta al menos <b>50 % más en otra tienda</b>, o tiene un descuento
-            grande pero creíble (70 % a 95 %) sobre un «antes» de S/ 100 o más. Descartamos los «-100 %» y similares, que suelen ser datos mal cargados.
+            grande pero creíble (70 % a 95 %) sobre un «antes» de S/ 10 o más, y que no haya estado más barato en los últimos 60 días. Descartamos los «-100 %» y similares, que suelen ser datos mal cargados.
             Revisa en la tienda antes de comprar: pueden corregirlo en cualquier momento.
           </p>
         )}

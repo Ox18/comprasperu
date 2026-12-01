@@ -137,7 +137,16 @@ async function get<T>(path: string, track = true): Promise<T> {
   }
 }
 
+export type MissedReason = 'ya_avisada' | 'super' | 'precio_bajo' | 'descartada' | 'sin_revisar'
+export type MissedOffer = {
+  id: number; product_id: number; title: string; url: string; image_url: string; store_slug: string; store_name: string
+  price: number; list_price: number; pct: number; reason: MissedReason; notified_price: number | null
+}
+export type MissedPage = { items: MissedOffer[]; counts: Partial<Record<MissedReason, number>>; total: number; page: number; size: number }
+
 export const api = {
+  missed: (reason: MissedReason | null, page: number) =>
+    get<MissedPage>(`/api/no-enviadas?${new URLSearchParams({ ...(reason ? { motivo: reason } : {}), page: String(page), size: '24' })}`),
   products(f: Filters) {
     const qs = new URLSearchParams()
     Object.entries(f).forEach(([k, v]) => {
