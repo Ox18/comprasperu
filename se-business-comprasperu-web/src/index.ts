@@ -4,6 +4,7 @@
  *   GET  /api/products?q&stores&brands&categories&sort&top&bajaron&discount&card&multi&errores&ids&min_price&max_price&page&size
  *        Con q: pregunta en vivo a las tiendas (API Offers → API de tiendas /buscar), guarda y responde desde la base.
  *   GET  /api/products/:id   precios por tienda, historial diario (por tramos), nivel del precio y «comprar o esperar»
+ *   GET  /api/no-enviadas?motivo&page&size   ofertas de 70 % o más (24 h) que no llegaron al grupo de Telegram y por qué
  *   GET  /api/stores · GET /api/categories · GET /api/img?u= · POST /api/alerts · GET /health
  * Mismo contrato que la API vieja del comparador: la web solo cambia VITE_API_URL.
  */
@@ -24,6 +25,10 @@ import { productsRoutes } from "./features/products/route";
 import { ProductsServiceImpl } from "./features/products/services/implements/products.service.impl";
 import { CaptureRepositoryImpl } from "./features/search/repositories/implements/capture.repository.impl";
 import { LiveSearchServiceImpl } from "./features/search/services/implements/live-search.service.impl";
+import { MissedController } from "./features/missed/controller";
+import { MissedRepositoryImpl } from "./features/missed/repositories/implements/missed.repository.impl";
+import { missedRoutes } from "./features/missed/route";
+import { MissedServiceImpl } from "./features/missed/services/implements/missed.service.impl";
 import { OffersProviderApi } from "./providers/api/offers.provider.api";
 import { dispatch, type Route } from "./routes";
 import { createDb, createGate } from "./shared/db/client";
@@ -55,6 +60,7 @@ export function createApp(env: Env) {
     } },
     ...productsRoutes(new ProductsController(new ProductsServiceImpl(new ProductsRepositoryImpl(sql, gate), live))),
     ...catalogRoutes(new CatalogController(new CatalogServiceImpl(new CatalogRepositoryImpl(sql, gate)))),
+    ...missedRoutes(new MissedController(new MissedServiceImpl(new MissedRepositoryImpl(sql, gate)))),
     ...alertsRoutes(new AlertsController(new AlertsServiceImpl(new AlertsRepositoryImpl(sql, gate)))),
     ...imagesRoutes(new ImagesController(new ImagesServiceImpl())),
   ];
