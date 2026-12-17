@@ -3,6 +3,7 @@
  *
  *   GET  /api/products?q&stores&brands&categories&sort&top&bajaron&discount&card&multi&errores&ids&min_price&max_price&page&size
  *        Con q: pregunta en vivo a las tiendas (API Offers → API de tiendas /buscar), guarda y responde desde la base.
+ *        Si la base está caída o no tiene precios vigentes del texto, responde lo que trajeron las tiendas (source: "tiendas").
  *   GET  /api/products/:id   precios por tienda, historial diario (por tramos), nivel del precio y «comprar o esperar»
  *   GET  /api/no-enviadas?motivo&page&size   ofertas de 70 % o más (24 h) que no llegaron al grupo de Telegram y por qué
  *   GET  /api/stores · GET /api/categories · GET /api/img?u= · POST /api/alerts · GET /health
@@ -34,6 +35,7 @@ import { dispatch, type Route } from "./routes";
 import { createDb, createGate } from "./shared/db/client";
 import { toResponse } from "./shared/errors";
 import { corsHeaders } from "./shared/utils/cors";
+import { withTimeout } from "./shared/utils/timeout";
 
 export interface Env {
   DATABASE_URL: string;
@@ -55,8 +57,9 @@ export function createApp(env: Env) {
     : null;
   const routes: Route[] = [
     { method: "GET", path: "/health", handler: async () => {
-      await gate(() => sql`select 1`);
-      return Response.json({ ok: true, busqueda_en_vivo: stores.length });
+      // Con la base caída el servicio sigue vivo (busca directo en las tiendas): se avisa en «base», no con un error.
+      const base = await withTimeout(gate(() => sql`select 1`), 3_000, "la base").then(() => true, () => false);
+      return Response.json({ ok: true, base, busqueda_en_vivo: stores.length });
     } },
     ...productsRoutes(new ProductsController(new ProductsServiceImpl(new ProductsRepositoryImpl(sql, gate), live))),
     ...catalogRoutes(new CatalogController(new CatalogServiceImpl(new CatalogRepositoryImpl(sql, gate)))),

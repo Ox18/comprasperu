@@ -1,24 +1,51 @@
 import type { HistoryPoint, OfferOut, ProductDetail, ProductPage } from "../../../../shared/types";
 import { buyOrWait, discountPct, priceLevel } from "../../../../shared/utils/pricing";
+import { withTimeout } from "../../../../shared/utils/timeout";
 import type { LiveSearchService } from "../../../search/services/live-search.service";
 import type { IntervalRow, OfferRow, ProductsRepository } from "../../repositories/products.repository";
 import type { ProductFilters } from "../../schemas/products.schema";
+import { livePage } from "../live-page";
 import type { ProductsService } from "../products.service";
 
 /** Días de historial que se muestran en la ficha. */
 const HISTORY_DAYS = 180;
+/** Lo máximo que una búsqueda espera a la base, y cuánto se deja de intentar después de una falla. */
+const DB_TIMEOUT_MS = 8_000;
+const DB_PAUSE_MS = 30_000;
 
 const addDays = (d: string, n: number) => new Date(Date.parse(d) + n * 86_400_000).toISOString().slice(0, 10);
 const daysBetween = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86_400_000);
 
 export class ProductsServiceImpl implements ProductsService {
+  private dbPausedUntil = 0;
+
   constructor(private readonly repo: ProductsRepository, private readonly live: LiveSearchService | null) {}
 
   async list(f: ProductFilters): Promise<ProductPage> {
     // Con texto: primero se pregunta en vivo a las tiendas (si no se buscó hace poco) y se guarda; luego se responde de la base.
     const stores = f.q && f.live && f.page === 1 && this.live ? await this.live.search(f.q) : null;
+    if (!f.q || !this.live) return { ...(await this.fromDb(f)), stores };
+
+    // La base caída o sin precios vigentes no deja la búsqueda en blanco: se muestra lo que trajeron las tiendas.
+    const found = this.live.found(f.q);
+    if (found.length && Date.now() < this.dbPausedUntil) return { ...livePage(found, f), stores };
+    let page: ProductPage;
+    try {
+      page = await withTimeout(this.fromDb(f), DB_TIMEOUT_MS, "la base");
+    } catch (e) {
+      console.error("búsqueda sin base:", e instanceof Error ? e.message : e);
+      this.dbPausedUntil = Date.now() + DB_PAUSE_MS;
+      if (!found.length) throw e;
+      return { ...livePage(found, f), stores };
+    }
+    // price_min cuenta sin los demás filtros: null = la base no tiene nada de este texto (no es que un filtro lo oculte).
+    if (page.total === 0 && page.facets?.price_min == null && found.length) return { ...livePage(found, f), stores };
+    return { ...page, stores };
+  }
+
+  private async fromDb(f: ProductFilters): Promise<ProductPage> {
     const [{ items, total }, facets] = await Promise.all([this.repo.list(f), this.repo.facets(f)]);
-    return { items, total, page: f.page, size: f.size, stores, facets };
+    return { items, total, page: f.page, size: f.size, stores: null, facets };
   }
 
   async detail(id: number): Promise<ProductDetail | null> {
