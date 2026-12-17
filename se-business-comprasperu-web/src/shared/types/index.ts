@@ -58,7 +58,16 @@ export interface ProductPage {
   size: number;
   stores: StoreReport[] | null;
   facets: Facets | null;
+  /** «tiendas»: armado con la respuesta directa de las tiendas porque la base no tenía o no respondía. Sin ficha ni historial. */
+  source?: "tiendas";
 }
 
 /** Producto tal como lo devuelve API Offers /buscar (listo para sch_core.capture_offers). */
-export interface StoreItem { external_id: string; title: string; url: string; price: number; key: string; [k: string]: unknown }
+export interface StoreItem {
+  external_id: string; title: string; url: string; price: number; key: string;
+  image_url?: string; list_price?: number | null; card_price?: number | null; card_name?: string | null;
+  in_stock?: boolean; brand?: string; category?: string | null;
+  [k: string]: unknown;
+}
+/** Producto de una búsqueda en vivo, con la tienda que lo devolvió. */
+export type LiveItem = StoreItem & { store: string };

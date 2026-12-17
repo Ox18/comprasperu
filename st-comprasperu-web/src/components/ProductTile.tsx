@@ -15,11 +15,13 @@ export function ProductTile({ product: p, stores, compact = false }: {
 }) {
   const store = stores[p.best_store_slug ?? '']
   const fav = useFavorites().get(p.id)
+  const live = p.id < 0 // viene directo de las tiendas (base caída): no tiene ficha, se abre en la tienda
+  const link = live ? { href: p.best_url, target: '_blank', rel: 'noreferrer' } : { href: `#/producto/${p.id}` }
   const dropped = fav?.price && p.best_price && p.best_price < fav.price - 0.5 ? fav.price - p.best_price : 0
   return (
     <Card className={cn('group relative gap-0 p-0 overflow-hidden transition hover:shadow-lg hover:-translate-y-0.5',
       compact && 'w-[calc(50vw-1.6rem)] sm:w-72 shrink-0')}>
-      <a href={`#/producto/${p.id}`} className="absolute inset-0 z-0" aria-label={p.title} />
+      <a {...link} className="absolute inset-0 z-0" aria-label={p.title} />
       <div className="relative h-32 sm:h-44 bg-white px-6 sm:px-12 pt-9 sm:pt-10 pb-1 sm:pb-2 grid place-items-center">
         {p.image_url
           ? <img {...imgProps(p.image_url)} alt="" loading="lazy" decoding="async"
@@ -30,7 +32,7 @@ export function ProductTile({ product: p, stores, compact = false }: {
             -{p.best_discount_pct}%
           </span>
         ) : null}
-        <FavButton id={p.id} price={p.best_price} className="absolute top-2.5 right-2.5 sm:top-3 sm:right-3 z-10" />
+        {!live && <FavButton id={p.id} price={p.best_price} className="absolute top-2.5 right-2.5 sm:top-3 sm:right-3 z-10" />}
       </div>
       <div className="flex flex-col items-center text-center gap-1 px-3 sm:px-5 pb-4 sm:pb-5 pt-1 sm:pt-2">
         <span className="text-[10px] sm:text-xs font-medium uppercase tracking-wide text-muted-foreground truncate max-w-full">{p.brand || ' '}</span>
@@ -54,12 +56,15 @@ export function ProductTile({ product: p, stores, compact = false }: {
           <StoreLogo store={store} size={26} />
         </span>
         <Button asChild className="relative z-10 w-full mt-2 sm:mt-3 rounded-xl h-9 sm:h-10 text-xs sm:text-sm px-2">
-          <a href={`#/producto/${p.id}`}>
+          {live ? <a {...link}>Comprar en {store?.name ?? 'tienda'}</a> : <a {...link}>
             <span className="sm:hidden">{p.offers_count > 1 ? `Ver ${p.offers_count} tiendas` : 'Ver precio'}</span>
             <span className="hidden sm:inline">{p.offers_count > 1 ? `Ver precios en ${p.offers_count} tiendas` : 'Ver precios en 1 tienda'}</span>
-          </a>
+          </a>}
         </Button>
-        {p.best_url && (
+        {live && p.offers_count > 1 && (
+          <span className="mt-1 text-xs sm:text-sm text-muted-foreground">El más barato de {p.offers_count} tiendas</span>
+        )}
+        {!live && p.best_url && (
           <a href={p.best_url} target="_blank" rel="noreferrer"
             className="relative z-10 mt-1 text-xs sm:text-sm font-medium underline underline-offset-4 hover:text-saving">
             Comprar en tienda

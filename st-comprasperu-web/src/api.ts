@@ -63,6 +63,8 @@ export type Facets = {
 export type ProductList = {
   items: ProductCard[]; total: number; page: number; size: number
   stores: StoreReport[] | null; facets: Facets | null
+  /** 'tiendas': respuesta directa de las tiendas (base caída o sin precios al día). Sin ficha ni historial; ids negativos. */
+  source?: 'tiendas'
 }
 
 export type Filters = {

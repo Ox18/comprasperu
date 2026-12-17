@@ -72,6 +72,8 @@ export function Home({ params }: { params: URLSearchParams }) {
   const change = (patch: Partial<Filters>) => setFilters((f) => ({ ...f, page: 1, ...patch }))
   const storeBy = Object.fromEntries(stores.map((s) => [s.slug, s]))
   const pages = data ? Math.ceil(data.total / data.size) : 0
+  // Ninguna tienda respondió: no es que no exista el producto.
+  const noAnswer = !!data?.stores?.length && data.stores.every((s) => s.error)
   const nActive = activeFilters(filters)
   const title = filters.q ? `«${filters.q}»` : filters.errores ? 'Posibles errores de precio' : filters.top ? 'Top ofertas' : filters.bajaron ? 'Bajaron hoy'
     : filters.multi ? 'En varias tiendas' : 'Todos los productos'
@@ -132,7 +134,18 @@ export function Home({ params }: { params: URLSearchParams }) {
 
         <ActiveChips filters={filters} storeBy={storeBy} categories={categories} onChange={change} />
 
-        {error && <p className="text-deal">No se pudo cargar: {error}</p>}
+        {data?.source === 'tiendas' && data.total > 0 && (
+          <p className="rounded-xl border bg-lime/15 px-4 py-3 text-sm" role="status">
+            <b>Precios directo de las tiendas.</b> El historial y la comparación no están disponibles por ahora.
+          </p>
+        )}
+
+        {error && (
+          <div className="text-center py-16 space-y-3">
+            <p className="text-muted-foreground">No pudimos cargar los productos en este momento.</p>
+            <Button variant="outline" onClick={() => change({})}>Reintentar</Button>
+          </div>
+        )}
 
         <div className="grid grid-cols-2 md:grid-cols-3 gap-5">
           {loading && !data
@@ -140,12 +153,17 @@ export function Home({ params }: { params: URLSearchParams }) {
             : data?.items.map((p) => <ProductTile key={p.id} product={p} stores={storeBy} />)}
         </div>
 
-        {data && !loading && data.total === 0 && (
+        {data && !loading && !error && data.total === 0 && (noAnswer ? (
+          <div className="text-center py-16 space-y-3">
+            <p className="text-muted-foreground">Las tiendas no respondieron a tiempo.</p>
+            <Button variant="outline" onClick={() => change({})}>Reintentar</Button>
+          </div>
+        ) : (
           <div className="text-center py-16 space-y-3">
             <p className="text-muted-foreground">No encontramos productos con esos filtros.</p>
             <Button variant="outline" onClick={() => change({ ...EMPTY_FILTERS, q: filters.q })}>Quitar filtros</Button>
           </div>
-        )}
+        ))}
 
         {pages > 1 && (
           <nav className="flex items-center justify-center gap-3 pt-4" aria-label="Páginas">
